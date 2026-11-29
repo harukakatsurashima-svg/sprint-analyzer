@@ -1,0 +1,426 @@
+/* 見る画面のプレイヤーの見た目 */
+
+.sp-root {
+  --sp-bg: #16181d;
+  --sp-bar: #1f2228;
+  --sp-btn: #2c3038;
+  --sp-on: #3ddc97;
+  background: var(--sp-bg);
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative; /* 右のボタンの列を動画の上に重ねる */
+  display: flex;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+
+/* 動画の枠：横幅いっぱい（高さは player.js の fitHeight が決める）。右のボタンの列はこの上に重なる */
+.sp-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: #000;
+  overflow: hidden;   /* 拡大した動画が枠の外（右のボタン）にはみ出さないように */
+  touch-action: none; /* 2本の指でつまんでも、ページ全体が拡大されないように */
+}
+.sp-stage video,
+.sp-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sp-stage video {
+  object-fit: contain;
+  transform-origin: 0 0; /* 拡大は player.js が transform で行う（左上を基準に） */
+}
+.sp-stage canvas {
+  pointer-events: none;
+  z-index: 2; /* 骨格は、先に読んだ画像（.sp-still）より上 */
+}
+.sp-stage canvas.sp-still {
+  z-index: 1; /* 先に読んだ画像：動画の上、骨格の下 */
+}
+.sp-zoom,
+.sp-stage .sp-jog {
+  z-index: 3;
+}
+/* 右のボタンの列：右手の親指で上から 骨格・速さ・◀・▶・再生。よく押す再生がいちばん下（親指の近く） */
+.sp-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 80px;
+  box-sizing: border-box;
+  background: rgba(31, 34, 40, 0.55); /* 黒い部分だけ少し透かして、後ろの動画が見えるように（ボタンはそのまま） */
+  z-index: 5;
+}
+.sp-gap {
+  flex: 1;
+  min-height: 4px;
+}
+.sp-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 48px; /* 親指で押しやすい大きさ（目安 48px 以上）。右の列に6個並ぶので、これ以上は大きくしない */
+  padding: 6px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--sp-btn);
+  color: #9aa0aa;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap; /* 「骨格 ON」などを2行に折り返さない */
+  cursor: pointer;
+}
+.sp-btn.on {
+  border-color: var(--sp-on);
+  background: rgba(61, 220, 151, 0.12);
+  color: var(--sp-on);
+}
+/* 骨格 OFF は赤 */
+.sp-btn.off {
+  border-color: #ff5a5a;
+  background: rgba(255, 90, 90, 0.12);
+  color: #ff5a5a;
+}
+.sp-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.sp-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.sp-btn {
+  touch-action: manipulation; /* 素早く押しても拡大されないように */
+}
+/* ジョグ目盛り：動画の下の端に重ねた半透明の帯。真ん中の赤い線が今のコマ。なぞると目盛りが指についてくる */
+.sp-jog {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  height: 46px;
+  right: 92px; /* 右のボタンの列（幅80）にかからないように */
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  cursor: grab;
+  touch-action: none; /* なぞってもページが動かないように */
+  overflow: hidden;
+  transition: background 0.15s;
+}
+.sp-jog.dragging {
+  cursor: grabbing;
+  background: rgba(0, 0, 0, 0.5); /* なぞっている間は少し濃く */
+}
+.sp-jog canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sp-jog-center {
+  position: absolute;
+  top: 6px;
+  bottom: 2px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #ff5a3c;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+/* 1コマ送りの丸いボタン */
+.sp-round {
+  min-width: 52px;
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  color: #e8eaee;
+}
+/* 再生ボタン：一番よく押すので一番大きく、白く目立たせる */
+.sp-play {
+  min-width: 64px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #16181d;
+}
+.sp-play svg {
+  margin-left: 3px; /* 三角は右にずらすと真ん中に見える */
+}
+.sp-play.playing svg { /* 一時停止・くり返しの絵は真ん中のまま */
+  margin-left: 0;
+}
+/* 速さ・範囲：小さい見出し（速さ / 範囲）の下に今の値。ふだんは控えめ、1× 以外・全体のときは緑で目立たせる */
+.sp-speed,
+.sp-range {
+  min-width: 64px;
+  color: #e8eaee;
+  font-size: 15px;
+  line-height: 1.1;
+}
+.sp-speed small,
+.sp-range small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #9aa0aa;
+}
+.sp-speed.on small,
+.sp-range.on small {
+  color: inherit;
+}
+/* 秒数：ジョグの帯の右上に小さく（例 0.708s） */
+.sp-time {
+  position: absolute;
+  top: 3px;
+  right: 8px;
+  color: #fff;
+  font-size: 7px;
+  font-weight: 700;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+  font-variant-numeric: tabular-nums; /* 数字の幅をそろえて、再生中に文字がぶれないように */
+  pointer-events: none;
+}
+/* 左上の倍率（例 2.0×。拡大しているときだけ出る。押すと元に戻る） */
+.sp-zoom {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sp-zoom[hidden] {
+  display: none;
+}
+/* ---- 縦向き（player.js が .portrait をつける）：動画の下に ジョグの帯、その下に ボタンの帯（右の列に移す前の形） ---- */
+.sp-jogrow {
+  display: none;
+}
+.sp-root.portrait {
+  flex-direction: column;
+}
+.sp-root.portrait .sp-stage {
+  position: absolute; /* 画面全体を使い、動画は画面全体の真ん中（ユーザーの希望）。帯はその上の、いちばん下に重ねる */
+  inset: 0;
+}
+.sp-root.portrait .sp-jogrow {
+  display: block;
+  margin-top: auto; /* 帯をいちばん下へ */
+  z-index: 5;
+  order: 1; /* 動画 → ジョグ → ボタン（いちばん下が親指に近い） */
+  padding: 8px 10px 0;
+  background: var(--sp-bar);
+}
+.sp-root.portrait .sp-jogrow .sp-jog {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  height: 48px;
+  background: #121418;
+}
+.sp-root.portrait .sp-side {
+  order: 2;
+  position: static;
+  width: auto;
+  flex-direction: row;
+  padding: 8px 10px 10px;
+  background: var(--sp-bar);
+}
+.sp-root.portrait .sp-gap {
+  min-height: 0;
+  min-width: 2px;
+}
+.sp-root.portrait .sp-btn {
+  min-width: 52px;
+}
+.sp-root.portrait .sp-round {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+}
+.sp-root.portrait .sp-play {
+  width: 56px;
+  min-width: 56px;
+  height: 56px;
+}
+
+/* ---- 接地のコマの数値・まとめ（summary.js。スマホアプリだけ。2026-11-28 ユーザーと決めた案C） ---- */
+/* 右の列にボタンが1つ増えたので、上の4つ（骨格・速さ・範囲・まとめ）は少し低くする（横向きの画面の高さに収まるように） */
+.sp-side .sp-btn:not(.sp-round):not(.sp-play) {
+  min-height: 40px;
+}
+.sp-sum svg {
+  margin-bottom: 1px;
+}
+.sp-sum[hidden] {
+  display: none;
+}
+/* 接地のコマで止めたとき左上に出す数値（拡大の倍率が出ているときは、その下） */
+.sp-chip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.sp-zoom:not([hidden]) ~ .sp-chip {
+  top: 44px;
+}
+.sp-chip[hidden] {
+  display: none;
+}
+/* まとめの板：下から出る。後ろは少し暗く（押すと閉じる） */
+.sp-sheet-back {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: rgba(0, 0, 0, 0.35);
+  display: none;
+}
+.sp-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  max-height: 85%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 6px 16px 16px;
+  border-radius: 14px 14px 0 0;
+  background: var(--sp-bar);
+  color: #e8eaee;
+  transform: translateY(105%);
+  transition: transform 0.2s;
+  overscroll-behavior: contain;
+}
+.sp-root.sp-sheet-open .sp-sheet {
+  transform: none;
+}
+.sp-root.sp-sheet-open .sp-sheet-back {
+  display: block;
+}
+.sp-grip {
+  width: 40px;
+  height: 4px;
+  margin: 4px auto 8px;
+  border-radius: 2px;
+  background: #4a4f58;
+}
+.sp-sheet h3 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+}
+.sp-meta {
+  margin: 0;
+  color: #9aa0aa;
+  font-size: 12px;
+}
+.sp-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.sp-card {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--sp-btn);
+}
+.sp-card small {
+  display: block;
+  color: #9aa0aa;
+  font-size: 11px;
+}
+.sp-card b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.sp-lr {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sp-lr td,
+.sp-lr th {
+  padding: 5px 0;
+  border-top: 1px solid #2c3038;
+  text-align: right;
+}
+.sp-lr tr:first-child th {
+  border-top: none;
+}
+.sp-lr td:first-child {
+  text-align: left;
+  color: #c4c8cf;
+}
+.sp-l {
+  color: rgb(70, 165, 255);
+}
+.sp-r {
+  color: rgb(255, 160, 40);
+}
+.sp-far {
+  color: #9aa0aa;
+  font-weight: 400;
+}
+.sp-steps {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.sp-step {
+  flex: 0 0 auto;
+  min-width: 72px;
+  padding: 6px 8px;
+  border: 1px solid #3a3e46;
+  border-radius: 8px;
+  background: transparent;
+  color: #e8eaee;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.sp-step.sp-cut {
+  opacity: 0.55; /* 区間の端で切れた接地（接地時間などは出さない） */
+}
+/* 縦向き：下の帯にボタンが1つ増えたので、少し細くする */
+.sp-root.portrait .sp-btn {
+  min-width: 46px;
+}

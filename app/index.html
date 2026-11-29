@@ -1,0 +1,291 @@
+<!doctype html>
+<!--
+  スマホアプリ（Step 17：スマホの中で分析する最小のアプリ。2026-11-27）
+  動画を選ぶ → 選手の腰をタップ → スマホの中で骨格推定（heavy、普通＋左右反転）→ プレイヤー。
+  動画はスマホの外に出さない（読むのはスマホの中だけ。サーバーから受け取るのは、ページ・プレイヤー・AI のモデルだけ）。
+  部品：frames.js（全コマの時刻・1コマずつ取り出す）、estimate.js（骨格推定）、プレイヤーは ../player.js（PC と同じもの）。
+  配り方は2つ：src/phone_server.py の /app/（家の Wi-Fi の中だけ、実験用）と、src/build_site.py で集めて GitHub Pages に置いたもの（Step 19。
+  ホーム画面に追加できる。manifest.json＝名前とアイコン、sw.js＝一度開いたらオフラインでも開ける）。
+  確かめる用（PC のブラウザ）：?test=<分析済みの動画の名前>&seed=<コマ>,<x>,<y>&fps=<撮影 fps> で、ファイルを選ばずに自動で分析する
+-->
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#16181d">
+  <title>Sprint Analyzer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="stylesheet" href="../player.css">
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #16181d;
+      color: #e8eaee;
+      font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      overscroll-behavior: none;
+    }
+    .screen { display: none; box-sizing: border-box; min-height: 100%; }
+    .screen.show { display: flex; flex-direction: column; }
+    .pad { max-width: 640px; width: 100%; margin: 0 auto; padding: 20px 16px; box-sizing: border-box; }
+    h1 { font-size: 20px; margin: 8px 0 20px; }
+    .big {
+      display: block; width: 100%; padding: 18px; border: none; border-radius: 14px;
+      background: #3ddc97; color: #10251b; font-size: 17px; font-weight: 700; text-align: center; cursor: pointer;
+    }
+    .big:disabled { opacity: 0.35; }
+    .sub {
+      display: inline-block; padding: 10px 14px; border: none; border-radius: 10px;
+      background: #2c3038; color: #e8eaee; font-size: 14px; cursor: pointer;
+    }
+    label.field { display: block; margin: 20px 0 6px; color: #9aa0aa; font-size: 13px; }
+    select { width: 100%; font-size: 16px; padding: 10px; border-radius: 10px; border: none; background: #2c3038; color: #e8eaee; }
+    .msg { color: #9aa0aa; font-size: 13px; line-height: 1.6; min-height: 1.6em; }
+    .err { color: #ff7a7a; }
+    input[type=file] { display: none; }
+
+    /* 選手を指定する画面：動画（タップする所）、その下にコマを選ぶつまみ */
+    #seed { height: 100%; }
+    #seedBox { position: relative; flex: 1; min-height: 0; background: #000; touch-action: manipulation; }
+    #seedBox video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    #mark {
+      position: absolute; width: 26px; height: 26px; margin: -15px 0 0 -15px; border: 2px solid #3ddc97; border-radius: 50%;
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); pointer-events: none; display: none;
+    }
+    #seedHint {
+      position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 14px; font-weight: 700;
+      text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none;
+    }
+    #seedBar { padding: 10px 14px 14px; background: #1f2228; display: flex; flex-direction: column; gap: 10px; }
+    #seedBar .row { display: flex; gap: 10px; align-items: center; }
+    #seekRange { flex: 1; }
+    #seedBar .big { padding: 14px; }
+
+    /* 推定中の画面 */
+    #run .pad { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+    #runVideoBox { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; }
+    #runVideoBox video { width: 100%; height: 100%; object-fit: contain; }
+    .bar { height: 10px; border-radius: 5px; background: #2c3038; overflow: hidden; }
+    .bar div { height: 100%; width: 0; background: #3ddc97; transition: width 0.2s; }
+    #runText { font-size: 15px; font-weight: 700; }
+
+    #play { height: 100%; background: #000; }
+    #play .sp-root { border-radius: 0; }
+  </style>
+</head>
+<body>
+  <!-- 1. 動画を選ぶ -->
+  <section id="pick" class="screen show">
+    <div class="pad">
+      <h1>Sprint Analyzer</h1>
+      <label class="big" for="file">動画を選ぶ</label>
+      <input id="file" type="file" accept="video/*">
+      <label class="field" for="fps">撮影 fps（スロー撮影のときだけ選ぶ）</label>
+      <select id="fps">
+        <option value="0">動画のまま（ふつうの動画）</option>
+        <option value="120">120fps スロー</option>
+        <option value="240">240fps スロー</option>
+      </select>
+      <p class="msg" id="pickMsg">横から撮った、全身が写っている動画を選んでください。動画はスマホの外に出ません。</p>
+    </div>
+  </section>
+
+  <!-- 2. 選手を指定する -->
+  <section id="seed" class="screen">
+    <div id="seedBox">
+      <div id="seedHint">選手の腰のあたりをタップ</div>
+      <div id="mark"></div>
+    </div>
+    <div id="seedBar">
+      <div class="row">
+        <input id="seekRange" type="range" min="0" value="0" step="1">
+      </div>
+      <div class="row">
+        <button class="sub" id="seedBack" type="button">戻る</button>
+        <button class="big" id="go" type="button" disabled>分析する</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 推定中 -->
+  <section id="run" class="screen">
+    <div class="pad">
+      <div id="runText">準備中…</div>
+      <div class="bar"><div id="runBar"></div></div>
+      <div id="runVideoBox"></div>
+      <p class="msg" id="runMsg">初めてのときは AI の読み込みに少しかかります。終わるまでこの画面のままにしてください。</p>
+      <button class="sub" id="cancel" type="button">中止</button>
+    </div>
+  </section>
+
+  <!-- 4. プレイヤー -->
+  <section id="play" class="screen"></section>
+
+  <script type="module">
+    import mountPlayer from "../player.js";
+    import { frameTimes, seekFrame, openVideo } from "./frames.js";
+    import { estimateRunner, playerData, usedDelegate } from "./estimate.js";
+
+    // オフラインでも開けるようにする係（sw.js）。phone_server には無いので、そのときは何もしない
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+    const $ = (id) => document.getElementById(id);
+    const video =document.createElement("video"); // 選手の指定と推定に使う（プレイヤーは自分の <video> を持つ）
+    let file = null, videoUrl = null, times = null, seed = null, job = null, stillUrls = [];
+
+    function show(id) {
+      for (const s of document.querySelectorAll(".screen")) s.classList.toggle("show", s.id === id);
+    }
+    function fail(where, e) {
+      console.error(e);
+      $(where).textContent = String(e.message || e);
+      $(where).classList.add("err");
+    }
+    function cleanUp() { // 前の動画の画像・動画を手放す（スマホの記憶を空ける）
+      for (const u of stillUrls) URL.revokeObjectURL(u);
+      stillUrls = [];
+      const root = $("play").querySelector(".sp-root");
+      if (root) { root.__stop(); root.remove(); }
+    }
+
+    // ---- 1. 動画を選ぶ ----
+    async function useFile(f) {
+      cleanUp();
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      file = f;
+      $("pickMsg").classList.remove("err");
+      $("pickMsg").textContent = "動画を読み込み中…";
+      try {
+        times = await frameTimes(file);
+        videoUrl = URL.createObjectURL(file);
+        await openVideo(video, videoUrl);
+      } catch (e) { return fail("pickMsg", e); }
+      $("pickMsg").textContent = `${times.length}コマ（${(times[times.length - 1] / 1000).toFixed(1)}秒）`;
+      openSeed();
+    }
+    $("file").addEventListener("change", () => { if ($("file").files[0]) useFile($("file").files[0]); $("file").value = ""; });
+
+    // ---- 2. 選手を指定する：コマを選んで、腰をタップ ----
+    let seekBusy = false, seekWant = null;
+    async function seekTo(f) { // つまみを動かしている間は、最後に動かした所だけへ
+      seekWant = f;
+      if (seekBusy) return;
+      seekBusy = true;
+      while (seekWant !== null) { const g = seekWant; seekWant = null; try { await seekFrame(video, times, g); } catch { /* 次へ */ } }
+      seekBusy = false;
+    }
+    function openSeed() {
+      $("seedBox").prepend(video);
+      $("seekRange").max = String(times.length - 1);
+      $("seekRange").value = String(Math.round((times.length - 1) / 2));
+      seed = null;
+      $("mark").style.display = "none";
+      $("go").disabled = true;
+      show("seed");
+      seekTo(Number($("seekRange").value));
+    }
+    $("seekRange").addEventListener("input", () => {
+      seed = null; $("mark").style.display = "none"; $("go").disabled = true; // コマを変えたら、タップし直す
+      seekTo(Number($("seekRange").value));
+    });
+    $("seedBox").addEventListener("click", (e) => {
+      // 画面の位置 → 動画のピクセル（動画は枠の中に縦横比を保って収まっている）
+      const b = $("seedBox").getBoundingClientRect();
+      const s = Math.min(b.width / video.videoWidth, b.height / video.videoHeight);
+      const ox = (b.width - video.videoWidth * s) / 2, oy = (b.height - video.videoHeight * s) / 2;
+      const x = (e.clientX - b.left - ox) / s, y = (e.clientY - b.top - oy) / s;
+      if (x < 0 || y < 0 || x >= video.videoWidth || y >= video.videoHeight) return;
+      seed = { frame: Number($("seekRange").value), x: Math.round(x), y: Math.round(y) };
+      $("mark").style.left = `${e.clientX - b.left}px`;
+      $("mark").style.top = `${e.clientY - b.top}px`;
+      $("mark").style.display = "block";
+      $("go").disabled = false;
+    });
+    $("seedBack").addEventListener("click", () => show("pick"));
+    $("go").addEventListener("click", () => {
+      // 全画面にしておく（押したときにしか頼めない決まり。できない機器はそのまま）
+      document.documentElement.requestFullscreen?.({ navigationUI: "hide" })?.catch(() => {});
+      run();
+    });
+
+    // ---- 3. 推定 ----
+    async function run() {
+      show("run");
+      $("runVideoBox").appendChild(video);
+      $("runMsg").classList.remove("err");
+      $("runBar").style.width = "0";
+      const shootFps = Number($("fps").value);
+      job = {};
+      const t0 = performance.now();
+      try {
+        $("runText").textContent = "AI を準備中…";
+        const result = await estimateRunner(video, times, seed, shootFps, (done, total) => {
+          const sec = (performance.now() - t0) / 1000;
+          $("runBar").style.width = `${Math.min(100, 100 * done / total)}%`;
+          const left = done > 10 ? Math.round(sec / done * (total - done)) : null;
+          $("runText").textContent = `骨格を推定中… ${done} / ${total}コマ` + (left !== null ? `（残り最大 約${left}秒）` : "");
+        }, job);
+        if (!result.chosen.size) throw new Error("選手を追えませんでした");
+        stillUrls = [...result.stills.values()].filter(Boolean);
+        const data = playerData(result.chosen, times, [video.videoWidth, video.videoHeight], shootFps, (m) => console.log(m));
+        window.__result = { seconds: result.seconds, delegate: usedDelegate(), frames: result.chosen.size, skipped: result.skipped, data, chosen: result.chosen };
+        console.log(`推定：${result.seconds.toFixed(1)}秒（${usedDelegate()}）、追えたコマ ${result.chosen.size}、分析区間 ${data.first}〜${data.last}、取りに行ったコマ ${result.skipped}`);
+        openPlayer(data, result.stills);
+      } catch (e) {
+        fail("runMsg", e);
+        $("runText").textContent = "止まりました";
+      }
+    }
+    $("cancel").addEventListener("click", () => { if (job) job.cancelled = true; show("pick"); });
+
+    // ---- 4. プレイヤー ----
+    function openPlayer(data, stills) {
+      // 推定に使った <video> を手放す（スマホは同時に動かせる動画の数に限りがあり、残しておくとプレイヤーの動画が映らない。2026-11-28 Pixel 8a）
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      video.remove();
+      data.url = videoUrl;
+      data.version = String(Date.now());
+      data.topSpace = 0;
+      data.frameUrl = (f) => stills.get(f) || null;
+      show("play");
+      history.pushState({ playing: true }, "");
+      screen.orientation?.lock?.("landscape")?.catch(() => {});
+      mountPlayer({ parentElement: $("play"), data });
+      // それでも動画が読めなかったときは、黙って骨格だけにならないよう、画面に出す
+      $("play").querySelector("video")?.addEventListener("error", (e) => {
+        const p = document.createElement("p");
+        p.className = "msg err";
+        p.style.cssText = "position:absolute;left:12px;top:40px;z-index:9;margin:0;text-shadow:0 0 3px #000";
+        p.textContent = `動画を再生できませんでした（${e.target.error?.message || e.target.error?.code || "不明"}）`;
+        $("play").appendChild(p);
+      }, { once: true });
+    }
+    // 戻る操作：プレイヤーを止めて、動画を選ぶ画面へ
+    window.addEventListener("popstate", () => {
+      cleanUp();
+      show("pick");
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    });
+
+    // ---- 確かめる用：?test=名前&seed=コマ,x,y&fps=240 ----
+    const q = new URLSearchParams(location.search);
+    if (q.get("test")) {
+      const name = q.get("test");
+      const blob = await (await fetch(`../video/${encodeURIComponent(name)}`)).blob();
+      if (q.get("fps")) $("fps").value = q.get("fps");
+      await useFile(new File([blob], `${name}.mp4`, { type: blob.type }));
+      if (q.get("seed")) {
+        const [f, x, y] = q.get("seed").split(",").map(Number);
+        seed = { frame: f, x, y };
+        if (!q.has("wait")) run();
+      }
+    }
+  </script>
+</body>
+</html>
