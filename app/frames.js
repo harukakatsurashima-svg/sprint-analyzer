@@ -316,6 +316,10 @@ class CodecReader {
   get skipped() { return this.missed + this.old.skipped; } // 予備のやり方で取りに行ったコマの数（確かめる用）
   async seek(f) { await this.old.seek(f); }               // 1コマだけ（タップしたコマ）は <video> で十分
   async *forward(from, to, job = {}) {
+    if (this.track.broken) { // 一度うまくいかなかったら、この動画は前のやり方だけにする
+      for await (const f of this.old.forward(from, to, job)) yield f;
+      return;
+    }
     const { samples, decOf, config } = this.track;
     let s = decOf[from];
     while (s > 0 && !samples[s].key) s--;                  // 手前のキーコマから
@@ -375,7 +379,7 @@ class CodecReader {
         const t0 = performance.now();
         const timedOut = await Promise.race([new Promise((r) => { wake = () => r(false); }), new Promise((r) => setTimeout(() => r(true), WAIT_MS))]);
         this.stats.wait += performance.now() - t0;
-        if (timedOut && !ready.has(next) && decoder.decodeQueueSize >= QUEUE) failed = new Error("ほどけたコマが出てきません");
+        if (timedOut && !ready.has(next)) failed = new Error(`ほどけたコマが ${WAIT_MS / 1000}秒出てきません`); // 待ち続けない
       }
       if (next <= to) { // うまくいかなかった → 残りは <video> のやり方で
         console.warn(`WebCodecs でうまく取り出せませんでした（${failed?.message || failed}）。コマ ${next} から前のやり方にします`);

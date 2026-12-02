@@ -147,7 +147,9 @@ async function* forwardFrames(reader, from, to, job) {
 // 後ろから順に（from, from-1, …, 0）：何コマかずつ前から読んで覚えておき、後ろから渡す
 // （動画は後ろへ1コマずつ戻るのがとても遅いため）。1かたまり読むたびに手前のキーコマからほどき直すので、
 // かたまりが大きいほど速い。大きさは覚える絵の量（BACK_MEMORY）で決める（2026-12-02。1080p で 24コマ、720p で 48コマ）
-async function* backwardFrames(reader, from, job) {
+// 後ろ向きは <video> のやり方（reader.old）で読む：WebCodecs だとスマホ（Pixel 8a）で止まった・とても遅かったため（2026-12-02）
+async function* backwardFrames(codecOrVideo, from, job) {
+  const reader = codecOrVideo.old || codecOrVideo;
   const perFrame = reader.canvas.width * reader.canvas.height * 4;
   const chunk = Math.max(BACK_CHUNK_MIN, Math.min(BACK_CHUNK_MAX, Math.floor(BACK_MEMORY / perFrame)));
   for (let b = from; b >= 0; b -= chunk) {
