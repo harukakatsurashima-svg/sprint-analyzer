@@ -220,7 +220,7 @@
       $("runMsg").classList.remove("err");
       $("runBar").style.width = "0";
       const shootFps = Number($("fps").value);
-      job = {};
+      job = { file, forceVideo: new URLSearchParams(location.search).get("reader") === "video" }; // ?reader=video は確かめる用（前の取り出し方）
       const t0 = performance.now();
       try {
         $("runText").textContent = "AI を準備中…";
@@ -248,7 +248,7 @@
     function showTiming(result) {
       const tm = result.timing, s = (k) => `${(tm[k] / 1000).toFixed(1)}秒`;
       const other = result.seconds - (tm.read + tm.still + tm.crop + tm.normal + tm.mirror) / 1000;
-      const text = `前回の分析 ${result.seconds.toFixed(1)}秒（${tm.frames}コマ、${usedDelegate()}）：取り出し ${s("read")}・画像 ${s("still")}・切り抜き ${s("crop")}・AI そのまま ${s("normal")}・AI 反転 ${s("mirror")}・準備など ${other.toFixed(1)}秒`;
+      const text = `前回の分析 ${result.seconds.toFixed(1)}秒（${tm.frames}コマ、${usedDelegate()}、取り出し方 ${tm.reader}）：取り出し ${s("read")}・画像 ${s("still")}・切り抜き ${s("crop")}・AI そのまま ${s("normal")}・AI 反転 ${s("mirror")}・準備など ${other.toFixed(1)}秒`;
       try { localStorage.setItem("lastRun", text); } catch { /* 残せなくてもよい */ }
       $("lastRun").textContent = text;
     }

@@ -11,7 +11,7 @@
 // 分析区間の選び方・脚の補正は coords.js / legfix.js（PC の src/core/ から移したもの）。
 
 import { FilesetResolver, PoseLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs";
-import { FrameReader } from "./frames.js";
+import { makeReader } from "./frames.js";
 import { addAngles, calcFps, fileFps as videoFileFps, framesFor, makeTable, NAMES } from "./body.js";
 import { summarize, touchdownTable } from "./metrics.js";
 import { findContacts } from "./contact.js";
@@ -28,7 +28,9 @@ const MAX_SHIFT = 1.0;             // 腰が予想の位置から「胴の長さ
 const MIX = 0.2;                   // 胴の長さ・動く速さをならすとき、新しいコマの値を混ぜる割合
 const STILL_WIDTH = 720;           // プレイヤーのコマ送り用に残す画像の横幅（ピクセル）
 const STILL_QUALITY = 0.75;
-const BACK_CHUNK = 12;             // 後ろ向きに追いかけるとき、まとめて前から読むコマ数（多いほど速いが、スマホの記憶を使う。1080p で1コマ約8MB）
+const BACK_MEMORY = 200e6;         // 後ろ向きに追いかけるとき、まとめて前から読んで覚えておく絵の量（バイト。1080p で1コマ約8MB）
+const BACK_CHUNK_MIN = 12;         // そのコマ数の下限と上限（4K など大きい動画でも 12コマ。前と同じ）
+const BACK_CHUNK_MAX = 48;
 
 // 関節の名前と MediaPipe の番号（src/core/body.py の LANDMARKS と同じ順）
 export const LANDMARKS = {
@@ -142,11 +144,14 @@ function keepStill(source, stills, f) {
 async function* forwardFrames(reader, from, to, job) {
   for await (const f of reader.forward(from, to, job)) yield [f, reader.canvas];
 }
-// 後ろから順に（from, from-1, …, 0）：BACK_CHUNK コマずつ前から読んで覚えておき、後ろから渡す
-// （動画は後ろへ1コマずつ戻るのがとても遅いため）
+// 後ろから順に（from, from-1, …, 0）：何コマかずつ前から読んで覚えておき、後ろから渡す
+// （動画は後ろへ1コマずつ戻るのがとても遅いため）。1かたまり読むたびに手前のキーコマからほどき直すので、
+// かたまりが大きいほど速い。大きさは覚える絵の量（BACK_MEMORY）で決める（2026-12-02。1080p で 24コマ、720p で 48コマ）
 async function* backwardFrames(reader, from, job) {
-  for (let b = from; b >= 0; b -= BACK_CHUNK) {
-    const a = Math.max(0, b - BACK_CHUNK + 1);
+  const perFrame = reader.canvas.width * reader.canvas.height * 4;
+  const chunk = Math.max(BACK_CHUNK_MIN, Math.min(BACK_CHUNK_MAX, Math.floor(BACK_MEMORY / perFrame)));
+  for (let b = from; b >= 0; b -= chunk) {
+    const a = Math.max(0, b - chunk + 1);
     const kept = [];
     try {
       for await (const f of reader.forward(a, b, job)) kept.push([f, await createImageBitmap(reader.canvas)]);
@@ -254,6 +259,7 @@ function chooseSmooth(found) {
 }
 
 // 骨格推定の全部。seed = { frame, x, y }（タップしたコマと位置。動画のピクセル）。shootFps = 撮影 fps
+// ctx.file … 動画ファイル（WebCodecs でコマを取り出すため。なければ前のやり方）。ctx.forceVideo … 確かめる用に前のやり方にする
 // onProgress(done, total) で進み具合を知らせる。返り値：{ chosen: Map(コマ → { pts, name }), stills: Map(コマ → 画像の URL), seconds, skipped }
 export async function estimateRunner(video, times, seed, shootFps, onProgress, ctx = {}) {
   const t0 = performance.now();
@@ -262,7 +268,8 @@ export async function estimateRunner(video, times, seed, shootFps, onProgress, c
   ctx.done = 0;
   ctx.timing = { frames: 0, read: 0, still: 0, crop: 0, normal: 0, mirror: 0 };
   ctx.progress = () => onProgress(ctx.done, times.length);
-  const reader = new FrameReader(video, times);
+  const reader = await makeReader(video, times, ctx.file, ctx.forceVideo);
+  ctx.timing.reader = reader.kind;
   await reader.seek(seed.frame);
   const start = await findRunner(reader.canvas, [seed.x, seed.y]);
   if (!start) throw new Error("タップした位置のまわりで選手が見つかりませんでした。選手の腰のあたりをタップし直すか、選手が大きく写っているコマを選んでください");
@@ -272,7 +279,7 @@ export async function estimateRunner(video, times, seed, shootFps, onProgress, c
   const chosen = chooseSmooth(found);
   const seconds = (performance.now() - t0) / 1000;
   const tm = ctx.timing, s = (k) => `${(tm[k] / 1000).toFixed(1)}秒`;
-  console.log(`時間の内訳（${tm.frames}コマ、全体 ${seconds.toFixed(1)}秒）：コマの取り出し ${s("read")}・コマ送り用の画像 ${s("still")}・切り抜き ${s("crop")}・AI そのまま ${s("normal")}・AI 反転 ${s("mirror")}`);
+  console.log(`時間の内訳（${tm.frames}コマ、全体 ${seconds.toFixed(1)}秒、取り出しは ${tm.reader}）：コマの取り出し ${s("read")}・コマ送り用の画像 ${s("still")}・切り抜き ${s("crop")}・AI そのまま ${s("normal")}・AI 反転 ${s("mirror")}`);
   return { chosen, stills: ctx.stills, seconds, skipped: reader.skipped, timing: tm };
 }
 
