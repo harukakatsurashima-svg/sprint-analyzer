@@ -164,19 +164,31 @@ async function track(frames, start, lostFrames, ctx) {
   for (const [name, mirror] of pairs) landmarkers.push([name, await makeLandmarker("VIDEO"), mirror]);
   const ests = landmarkers.map(([name, lm, mirror]) => [name, estimator(lm, mirror)]);
   const found = new Map();
+  const tm = ctx.timing; // 時間の内訳（ミリ秒）。read＝コマの取り出し、still＝コマ送り用の画像、crop＝切り抜き、normal / mirror＝AI
   let hip = start.hip, torso = start.torso, speed = [0, 0], center = [...hip], misses = 0;
+  let t0 = performance.now();
   try {
     for await (const [f, source] of frames) {
+      let t1 = performance.now();
+      tm.read += t1 - t0;
       if (ctx.cancelled) throw new Error("中止しました");
       keepStill(source, ctx.stills, f);
+      let t2 = performance.now();
+      tm.still += t2 - t1;
       let results = [];
       if (center[0] >= 0 && center[0] < source.width && center[1] >= 0 && center[1] < source.height) {
         const box = crop(source, center[0], center[1], CROP_SCALE * torso);
+        t1 = performance.now();
+        tm.crop += t1 - t2;
         for (const [name, est] of ests) {
           const pts = est(box);
+          t2 = performance.now();
+          tm[name] += t2 - t1;
+          t1 = t2;
           if (pts) results.push({ pts, name });
         }
       }
+      tm.frames++;
       // 腰が予想の位置から離れすぎていたら、別の人（または誤検出）とみなして使わない
       results = results.filter((r) => { const b = body(r.pts); return Math.hypot(b.hip[0] - center[0], b.hip[1] - center[1]) < MAX_SHIFT * torso; });
       ctx.done++;
@@ -195,6 +207,7 @@ async function track(frames, start, lostFrames, ctx) {
         if (misses > lostFrames) break;
         center = [center[0] + speed[0], center[1] + speed[1]];
       }
+      t0 = performance.now();
     }
   } finally {
     for (const [, lm] of landmarkers) lm.close();
@@ -247,6 +260,7 @@ export async function estimateRunner(video, times, seed, shootFps, onProgress, c
   ctx.cancelled = false;
   ctx.stills = new Map();
   ctx.done = 0;
+  ctx.timing = { frames: 0, read: 0, still: 0, crop: 0, normal: 0, mirror: 0 };
   ctx.progress = () => onProgress(ctx.done, times.length);
   const reader = new FrameReader(video, times);
   await reader.seek(seed.frame);
@@ -256,7 +270,10 @@ export async function estimateRunner(video, times, seed, shootFps, onProgress, c
   const found = await track(forwardFrames(reader, seed.frame, times.length - 1, ctx), start, lost, ctx);
   if (seed.frame > 0) for (const [f, r] of await track(backwardFrames(reader, seed.frame - 1, ctx), start, lost, ctx)) found.set(f, r);
   const chosen = chooseSmooth(found);
-  return { chosen, stills: ctx.stills, seconds: (performance.now() - t0) / 1000, skipped: reader.skipped };
+  const seconds = (performance.now() - t0) / 1000;
+  const tm = ctx.timing, s = (k) => `${(tm[k] / 1000).toFixed(1)}秒`;
+  console.log(`時間の内訳（${tm.frames}コマ、全体 ${seconds.toFixed(1)}秒）：コマの取り出し ${s("read")}・コマ送り用の画像 ${s("still")}・切り抜き ${s("crop")}・AI そのまま ${s("normal")}・AI 反転 ${s("mirror")}`);
+  return { chosen, stills: ctx.stills, seconds, skipped: reader.skipped, timing: tm };
 }
 
 // プレイヤーに渡すデータ（src/player_data.py と同じ形）。区間決め・脚の補正は coords.js / legfix.js（PC と同じ）

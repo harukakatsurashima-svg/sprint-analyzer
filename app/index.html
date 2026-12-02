@@ -91,6 +91,7 @@
         <option value="240">240fps スロー</option>
       </select>
       <p class="msg" id="pickMsg">横から撮った、全身が写っている動画を選んでください。動画はスマホの外に出ません。</p>
+      <p class="msg" id="lastRun"></p><!-- 一時的（2026-12-02）：前回の分析の時間の内訳。速くする作業が終わったら消す -->
     </div>
   </section>
 
@@ -232,7 +233,8 @@
         if (!result.chosen.size) throw new Error("選手を追えませんでした");
         stillUrls = [...result.stills.values()].filter(Boolean);
         const data = playerData(result.chosen, times, [video.videoWidth, video.videoHeight], shootFps, (m) => console.log(m));
-        window.__result = { seconds: result.seconds, delegate: usedDelegate(), frames: result.chosen.size, skipped: result.skipped, data, chosen: result.chosen };
+        window.__result = { seconds: result.seconds, delegate: usedDelegate(), frames: result.chosen.size, skipped: result.skipped, timing: result.timing, data, chosen: result.chosen };
+        showTiming(result);
         console.log(`推定：${result.seconds.toFixed(1)}秒（${usedDelegate()}）、追えたコマ ${result.chosen.size}、分析区間 ${data.first}〜${data.last}、取りに行ったコマ ${result.skipped}`);
         openPlayer(data, result.stills);
       } catch (e) {
@@ -241,6 +243,16 @@
       }
     }
     $("cancel").addEventListener("click", () => { if (job) job.cancelled = true; show("pick"); });
+
+    // 一時的（2026-12-02）：分析の時間の内訳を、最初の画面に出す（スマホでは console が見えないため）。速くする作業が終わったら消す
+    function showTiming(result) {
+      const tm = result.timing, s = (k) => `${(tm[k] / 1000).toFixed(1)}秒`;
+      const other = result.seconds - (tm.read + tm.still + tm.crop + tm.normal + tm.mirror) / 1000;
+      const text = `前回の分析 ${result.seconds.toFixed(1)}秒（${tm.frames}コマ、${usedDelegate()}）：取り出し ${s("read")}・画像 ${s("still")}・切り抜き ${s("crop")}・AI そのまま ${s("normal")}・AI 反転 ${s("mirror")}・準備など ${other.toFixed(1)}秒`;
+      try { localStorage.setItem("lastRun", text); } catch { /* 残せなくてもよい */ }
+      $("lastRun").textContent = text;
+    }
+    try { $("lastRun").textContent = localStorage.getItem("lastRun") || ""; } catch { /* なくてもよい */ }
 
     // ---- 4. プレイヤー ----
     function openPlayer(data, stills) {
