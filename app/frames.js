@@ -279,6 +279,10 @@ export function openVideo(video, url) {
 const QUEUE = 6;            // ほどく係に先に渡しておくコマ数
 const HOLD = 6;             // ほどけて待っているコマをこれ以上ためない（スマホの記憶を使うため）
 const WAIT_MS = 3000;       // ほどけたコマがこの時間出てこなければ、あきらめて <video> のやり方へ
+// ファイルは BLOCK ずつまとめて読み、最近の BLOCKS_KEPT 個を覚えておく（2026-12-02）。
+// スマホ（Android）で選んだ動画は、1回読むたびに時間がかかる（コマごとに読むと、取り出しが前のやり方より遅くなった）
+const BLOCK = 4 << 20;      // 4MB
+const BLOCKS_KEPT = 8;      // 32MB まで
 class CodecReader {
   constructor(video, times, file, track) {
     this.old = new FrameReader(video, times); // 予備（と seek）
@@ -289,6 +293,25 @@ class CodecReader {
     this.track = track;
     this.missed = 0;
     this.kind = "webcodecs";
+    this.blocks = new Map();  // ブロックの番号 → 読んだ中身（Promise<ArrayBuffer>）。古いものから捨てる
+    this.stats = { file: 0, wait: 0, draw: 0, decoded: 0, reads: 0 }; // 取り出しの内訳（ミリ秒）。確かめる用
+  }
+  // ファイルの offset から size バイト（ブロックにまとめて読む）
+  async bytes(offset, size) {
+    const i = Math.floor(offset / BLOCK);
+    if (Math.floor((offset + size - 1) / BLOCK) !== i) { // ブロックの境目にかかる（まれ）→ そこだけ直接読む
+      this.stats.reads++;
+      return new Uint8Array(await this.file.slice(offset, offset + size).arrayBuffer());
+    }
+    let block = this.blocks.get(i);
+    if (block) this.blocks.delete(i); // 最近使った印に、後ろへ付け直す
+    else {
+      this.stats.reads++;
+      block = this.file.slice(i * BLOCK, (i + 1) * BLOCK).arrayBuffer();
+      if (this.blocks.size >= BLOCKS_KEPT) this.blocks.delete(this.blocks.keys().next().value);
+    }
+    this.blocks.set(i, block);
+    return new Uint8Array(await block, offset - i * BLOCK, size);
   }
   get skipped() { return this.missed + this.old.skipped; } // 予備のやり方で取りに行ったコマの数（確かめる用）
   async seek(f) { await this.old.seek(f); }               // 1コマだけ（タップしたコマ）は <video> で十分
@@ -318,22 +341,29 @@ class CodecReader {
         if (ready.has(next)) { // ほどけている → canvas に描いて渡す
           const frame = ready.get(next);
           ready.delete(next);
+          const t0 = performance.now();
           this.ctx.drawImage(frame, 0, 0, this.canvas.width, this.canvas.height);
           frame.close();
+          this.stats.draw += performance.now() - t0;
           yield next++;
           continue;
         }
         if (failed) break;
         if (s <= last && decoder.decodeQueueSize < QUEUE && ready.size < HOLD) { // 次のコマをほどく係に渡す
           const { offset, size, key, disp } = samples[s++];
-          const data = await this.file.slice(offset, offset + size).arrayBuffer();
+          const t0 = performance.now();
+          const data = await this.bytes(offset, size);
+          this.stats.file += performance.now() - t0;
           if (decoder.state !== "configured") break;
           decoder.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: disp, data }));
+          this.stats.decoded++;
           continue;
         }
         if (s > last && !flushed) { // 全部渡した → 残りを出しきってもらう
           flushed = true;
+          const t0 = performance.now();
           try { await decoder.flush(); } catch (e) { failed ??= e; }
+          this.stats.wait += performance.now() - t0;
           continue;
         }
         if (flushed) { // 出しきってもこのコマが出てこない → このコマだけ <video> で
@@ -342,7 +372,9 @@ class CodecReader {
           yield next++;
           continue;
         }
+        const t0 = performance.now();
         const timedOut = await Promise.race([new Promise((r) => { wake = () => r(false); }), new Promise((r) => setTimeout(() => r(true), WAIT_MS))]);
+        this.stats.wait += performance.now() - t0;
         if (timedOut && !ready.has(next) && decoder.decodeQueueSize >= QUEUE) failed = new Error("ほどけたコマが出てきません");
       }
       if (next <= to) { // うまくいかなかった → 残りは <video> のやり方で

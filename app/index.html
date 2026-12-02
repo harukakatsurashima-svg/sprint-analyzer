@@ -248,7 +248,9 @@
     function showTiming(result) {
       const tm = result.timing, s = (k) => `${(tm[k] / 1000).toFixed(1)}秒`;
       const other = result.seconds - (tm.read + tm.still + tm.crop + tm.normal + tm.mirror) / 1000;
-      const text = `前回の分析 ${result.seconds.toFixed(1)}秒（${tm.frames}コマ、${usedDelegate()}、取り出し方 ${tm.reader}）：取り出し ${s("read")}・画像 ${s("still")}・切り抜き ${s("crop")}・AI そのまま ${s("normal")}・AI 反転 ${s("mirror")}・準備など ${other.toFixed(1)}秒`;
+      const d = tm.detail, ms = (x) => `${(x / 1000).toFixed(1)}秒`;
+      const detail = d ? `（ファイル ${ms(d.file)}・${d.reads}回、待ち ${ms(d.wait)}、描く ${ms(d.draw)}、ほどいた ${d.decoded}コマ）` : "";
+      const text = `前回の分析 ${result.seconds.toFixed(1)}秒（${tm.frames}コマ、${usedDelegate()}、取り出し方 ${tm.reader}）：取り出し ${s("read")}${detail}・画像 ${s("still")}・切り抜き ${s("crop")}・AI そのまま ${s("normal")}・AI 反転 ${s("mirror")}・準備など ${other.toFixed(1)}秒`;
       try { localStorage.setItem("lastRun", text); } catch { /* 残せなくてもよい */ }
       $("lastRun").textContent = text;
     }

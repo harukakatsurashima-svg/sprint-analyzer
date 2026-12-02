@@ -277,6 +277,7 @@ export async function estimateRunner(video, times, seed, shootFps, onProgress, c
   const found = await track(forwardFrames(reader, seed.frame, times.length - 1, ctx), start, lost, ctx);
   if (seed.frame > 0) for (const [f, r] of await track(backwardFrames(reader, seed.frame - 1, ctx), start, lost, ctx)) found.set(f, r);
   const chosen = chooseSmooth(found);
+  if (reader.stats) ctx.timing.detail = { ...reader.stats }; // WebCodecs の取り出しの内訳（ファイル・待ち・描く）
   const seconds = (performance.now() - t0) / 1000;
   const tm = ctx.timing, s = (k) => `${(tm[k] / 1000).toFixed(1)}秒`;
   console.log(`時間の内訳（${tm.frames}コマ、全体 ${seconds.toFixed(1)}秒、取り出しは ${tm.reader}）：コマの取り出し ${s("read")}・コマ送り用の画像 ${s("still")}・切り抜き ${s("crop")}・AI そのまま ${s("normal")}・AI 反転 ${s("mirror")}`);
