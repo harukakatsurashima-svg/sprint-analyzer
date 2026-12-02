@@ -244,11 +244,9 @@
 
     // ---- 4. プレイヤー ----
     function openPlayer(data, stills) {
-      // 推定に使った <video> を手放す（スマホは同時に動かせる動画の数に限りがあり、残しておくとプレイヤーの動画が映らない。2026-11-28 Pixel 8a）
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-      video.remove();
+      // 推定に使った <video> を、そのままプレイヤーで使う（スマホは動画を映す部品の数に限りがある。
+      // 手放してすぐ新しい動画を開くと、部品がまだ空いておらず映らないことがあった。2026-11-28・12-02 Pixel 8a）
+      data.video = video;
       data.url = videoUrl;
       data.version = String(Date.now());
       data.topSpace = 0;
@@ -256,15 +254,7 @@
       show("play");
       history.pushState({ playing: true }, "");
       screen.orientation?.lock?.("landscape")?.catch(() => {});
-      mountPlayer({ parentElement: $("play"), data });
-      // それでも動画が読めなかったときは、黙って骨格だけにならないよう、画面に出す
-      $("play").querySelector("video")?.addEventListener("error", (e) => {
-        const p = document.createElement("p");
-        p.className = "msg err";
-        p.style.cssText = "position:absolute;left:12px;top:40px;z-index:9;margin:0;text-shadow:0 0 3px #000";
-        p.textContent = `動画を再生できませんでした（${e.target.error?.message || e.target.error?.code || "不明"}）`;
-        $("play").appendChild(p);
-      }, { once: true });
+      mountPlayer({ parentElement: $("play"), data }); // 動画が読めないときは、プレイヤーが読み直し、だめなら画面に出す
     }
     // 戻る操作：プレイヤーを止めて、動画を選ぶ画面へ
     window.addEventListener("popstate", () => {

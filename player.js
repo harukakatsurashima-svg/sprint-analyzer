@@ -1,7 +1,8 @@
 // 見る画面のプレイヤー（ブラウザの中で動く本体。スマホ版にもそのまま持っていく部品）
 //
 // 部品の分け方（2026-11-27 Step 17 の前に分けた。それまで1つのファイルで 715行）:
-//   player.js   … ここ。全体の組み立て、今どのコマか、再生・コマ送り・速さ・範囲のボタン、キーボード、縦向き・横向きの並べ方
+//   player.js   … ここ。全体の組み立て、今どのコマか、再生・コマ送り（動かし方）、再生ボタンの絵、縦向き・横向きの並べ方
+//   controls.js … 右の列のボタン（骨格・速さ・範囲・まとめ・◀ ▶ の押しっぱなし）と PC のキーボード（2026-12-02 分けた）
 //   skeleton.js … 骨格を描く（1コマ分）
 //   jog.js      … ジョグ目盛り
 //   zoom.js     … 拡大と、拡大中に選手を追いかけるカメラ
@@ -38,22 +39,23 @@
 //   topSpace … （なくてもよい）プレイヤーの上に空けておく高さ。スマホのページは 0（Streamlit の上の帯がないため）
 //   frameUrl … （なくてもよい）先に読むコマの画像の場所（stills.js）
 //   contacts, metrics, fps … （なくてもよい。スマホアプリだけ）接地の一覧（ジョグの帯）、指標の表とまとめ（summary.js）、計算に使った fps
+//   video  … （なくてもよい。スマホアプリだけ）すでに url を読み込んである <video>。新しく作らずにこれを使う
+//            （スマホは動画を映す部品の数に限りがあり、推定に使った動画を手放してすぐ新しい動画を開くと、
+//              部品がまだ空いておらず「Format error」で映らないことがあるため。2026-12-02 Pixel 8a）
 
 import { drawSkeleton } from "./skeleton.js";
 import { makeJog } from "./jog.js";
 import { makeZoom } from "./zoom.js";
 import { loadStills } from "./stills.js";
 import { chipText, makeSummary, touchdownRows } from "./summary.js";
+import { makeControls } from "./controls.js";
 
-// スロー切り替えの順番（押すたびに次へ。最後まで行ったら 1× に戻る）
-const SPEEDS = [1, 0.5, 0.25, 0.1];
-// 押しっぱなしのコマ送り：押してからこの時間がたつと連続になり、この間隔で1コマずつ進む（ミリ秒）
-const HOLD_DELAY = 350;
-const HOLD_INTERVAL = 70;
 // プレイヤーの高さの上限＝画面の高さ − これ（ピクセル）。Streamlit の上の帯（約60）に隠れないように
 const TOP_SPACE = 72;
 // 画像を出しているとき、指が止まってから動画をそのコマへ動かすまでの時間（ミリ秒）。動かしている間はスマホに重い仕事をさせない
 const SEEK_IDLE = 150;
+// 動画が読めなかったとき、この間隔（ミリ秒）で読み直す。全部だめなら画面に知らせる
+const RETRY_WAITS = [500, 1500, 3000];
 
 const ICON = {
   runner: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
@@ -111,15 +113,22 @@ function build(parent, data) {
     <div class="sp-jogrow"></div>`;
   parent.appendChild(root);
 
+  if (data.video) { // 渡された <video> を使う（読み込みをやり直さない）
+    const v = data.video;
+    root.querySelector("video").replaceWith(v);
+    v.pause();
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = "auto";
+    v.defaultPlaybackRate = 1; // 推定のときに変えた速さを元に戻す
+    v.playbackRate = 1;
+  }
   const stage = root.querySelector(".sp-stage");
   const video = root.querySelector("video");
   const canvas = root.querySelector("canvas");
-  const skelButton = root.querySelector(".sp-skel");
   const prevButton = root.querySelector(".sp-prev");
   const nextButton = root.querySelector(".sp-next");
   const playButton = root.querySelector(".sp-play");
-  const speedButton = root.querySelector(".sp-speed");
-  const rangeButton = root.querySelector(".sp-range");
   const jog = root.querySelector(".sp-jog");
   const ctx = canvas.getContext("2d");
   const stillCanvas = root.querySelector(".sp-still");
@@ -128,7 +137,6 @@ function build(parent, data) {
   const timeLabel = root.querySelector(".sp-time");
   const zoomButton = root.querySelector(".sp-zoom");
   const chip = root.querySelector(".sp-chip");
-  const sumButton = root.querySelector(".sp-sum");
   const tdRows = touchdownRows(data); // 接地のコマ → その接地の指標（スマホアプリだけ）
 
   const [vw, vh] = data.size;
@@ -382,94 +390,53 @@ function build(parent, data) {
   video.addEventListener("pause", keepInSection);
 
   // ---- ボタン ----
-  skelButton.addEventListener("click", () => {
-    showSkeleton = !showSkeleton;
-    skelButton.classList.toggle("on", showSkeleton);
-    skelButton.querySelector("span").textContent = showSkeleton ? "ON" : "OFF";
-    skelButton.classList.toggle("off", !showSkeleton);
-    draw();
-  });
   playButton.addEventListener("click", togglePlay);
-
-  // スロー切り替え：押すたびに次の速さへ。1× 以外のときは「スロー」と書いて目立たせる
-  let speedIndex = 0;
-  function nextSpeed() {
-    speedIndex = (speedIndex + 1) % SPEEDS.length;
-    const rate = SPEEDS[speedIndex];
-    video.defaultPlaybackRate = rate; // 動画を読み直しても速さが元に戻らないように
-    video.playbackRate = rate;
-    speedButton.querySelector("small").textContent = rate === 1 ? "速さ" : "スロー";
-    speedButton.querySelector("span").textContent = `${rate}×`;
-    speedButton.classList.toggle("on", rate !== 1);
-  }
-  speedButton.addEventListener("click", nextSpeed);
-
-  // 範囲の切り替え：分析区間だけ ⇄ 動画全体。区間に戻すとき、区間の外にいたら区間の端へ
-  function toggleRange() {
-    fullRange = !fullRange;
-    lo = fullRange ? 0 : data.first;
-    hi = fullRange ? times.length - 1 : data.last;
-    rangeButton.querySelector("span").textContent = fullRange ? "全体" : "区間";
-    rangeButton.classList.toggle("on", fullRange);
-    const at = target ?? frame;
-    if (at < lo || at > hi) seekTo(at);
-    else updateButtons();
-  }
-  rangeButton.addEventListener("click", toggleRange);
-
-  // まとめ（summary.js）：右の列のボタンで下から出す。1歩の札を押すと、その接地のコマへ
+  // まとめ（summary.js）：1歩の札を押すと、その接地のコマへ
   const sheet = data.metrics ? makeSummary(root, data, (f) => seekTo(f)) : null;
-  if (sheet) {
-    sumButton.hidden = false;
-    sumButton.addEventListener("click", () => { if (!video.paused) video.pause(); sheet.toggle(); });
-  }
+  // 右の列のほかのボタンと PC のキーボード（controls.js）
+  const controls = makeControls({
+    root, video, sheet, zoomer,
+    isVisible: () => visible,
+    step, togglePlay,
+    onSkeleton: (on) => { showSkeleton = on; draw(); },
+    // 範囲が変わったら、動ける範囲を変える。区間に戻すとき、区間の外にいたら区間の端へ
+    onRange: (full) => {
+      fullRange = full;
+      lo = full ? 0 : data.first;
+      hi = full ? times.length - 1 : data.last;
+      const at = target ?? frame;
+      if (at < lo || at > hi) seekTo(at);
+      else updateButtons();
+    },
+  });
 
-  // ◀ ▶：押すと1コマ、押しっぱなしで連続（指でもマウスでも同じ動き）
-  function holdToRepeat(button, delta) {
-    let delayTimer = null, repeatTimer = null;
-    const stop = () => {
-      clearTimeout(delayTimer); clearInterval(repeatTimer);
-      delayTimer = repeatTimer = null;
-    };
-    button.addEventListener("pointerdown", (e) => {
-      if (button.disabled) return;
-      e.preventDefault();
-      try { button.setPointerCapture(e.pointerId); } catch { /* つかめなくても、コマ送りはする */ }
-      step(delta);
-      delayTimer = setTimeout(() => {
-        repeatTimer = setInterval(() => {
-          if (button.disabled) return stop();
-          step(delta);
-        }, HOLD_INTERVAL);
-      }, HOLD_DELAY);
-    });
-    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(ev, stop);
-    button.addEventListener("contextmenu", (e) => e.preventDefault()); // スマホの長押しメニューを出さない
-    return stop;
-  }
-  const stopPrev = holdToRepeat(prevButton, -1);
-  const stopNext = holdToRepeat(nextButton, +1);
+  // 最初は区間の始まりで止めておく（渡された動画で、もう読み込んであるときはすぐ）
+  if (data.video && video.readyState >= 1) seekTo(data.first);
+  else video.addEventListener("loadedmetadata", () => seekTo(data.first), { once: true });
 
-  // PC のキーボード（文字を打つ欄にいるときと、プレイヤーが画面に見えていないときは使わない）
-  function onKey(e) {
-    if (!visible || e.ctrlKey || e.metaKey || e.altKey) return;
-    const el = e.composedPath()[0];
-    if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
-    const z = zoomer.view().zoom;
-    if (e.key === " ") { e.preventDefault(); togglePlay(); }
-    else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
-    else if (e.key === "ArrowRight") { e.preventDefault(); step(+1); }
-    else if (e.key === "s" || e.key === "S") { e.preventDefault(); nextSpeed(); }
-    else if (e.key === "a" || e.key === "A") { e.preventDefault(); toggleRange(); }
-    else if ((e.key === "m" || e.key === "M") && sheet) { e.preventDefault(); sheet.toggle(); }
-    else if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomer.set(z * 1.25); }
-    else if (e.key === "-") { e.preventDefault(); zoomer.set(z / 1.25); }
-    else if (e.key === "0") { e.preventDefault(); zoomer.set(1); }
+  // 動画が読めなかったとき：少し待って読み直す（スマホで、動画を映す部品がまだ空いていないことがある）。
+  // それでもだめなら、黙って骨格だけにならないよう、画面に知らせる
+  let retries = 0;
+  function onVideoError() {
+    if (stopped || !video.error) return;
+    if (retries < RETRY_WAITS.length) {
+      const wait = RETRY_WAITS[retries++];
+      console.warn(`動画を読めませんでした（${video.error.message || video.error.code}）。${wait}ミリ秒後に読み直します（${retries}回目）`);
+      setTimeout(() => {
+        if (stopped) return;
+        video.removeAttribute("src");
+        video.load();
+        video.addEventListener("loadedmetadata", () => seekTo(target ?? data.first), { once: true });
+        video.src = data.url;
+      }, wait);
+      return;
+    }
+    const p = document.createElement("p");
+    p.className = "sp-error";
+    p.textContent = `動画を再生できませんでした（${video.error.message || video.error.code}。${RETRY_WAITS.length}回読み直しました）`;
+    stage.appendChild(p);
   }
-  document.addEventListener("keydown", onKey);
-
-  // 最初は区間の始まりで止めておく
-  video.addEventListener("loadedmetadata", () => seekTo(data.first), { once: true });
+  video.addEventListener("error", onVideoError);
   // 画面に見えなくなったら（別のタブを見ているとき）止める
   const io = new IntersectionObserver((entries) => {
     visible = entries.some((e) => e.isIntersecting);
@@ -487,15 +454,14 @@ function build(parent, data) {
   if ("requestVideoFrameCallback" in HTMLVideoElement.prototype) video.requestVideoFrameCallback(onFrame);
   else requestAnimationFrame(onAnimation);
 
-  video.src = data.url;
+  if (!(data.video && video.src === data.url)) video.src = data.url;
   portraitQuery.addEventListener("change", applyLayout);
   applyLayout();
   updateButtons();
 
   root.__stop = () => {
     stopped = true;
-    stopPrev(); stopNext();
-    document.removeEventListener("keydown", onKey);
+    controls.stop();
     io.disconnect();
     ro.disconnect();
     roJog.disconnect();
@@ -503,6 +469,9 @@ function build(parent, data) {
     portraitQuery.removeEventListener("change", applyLayout);
     clearTimeout(seekTimer);
     window.removeEventListener("resize", fitHeight);
+    video.removeEventListener("error", onVideoError);
+    video.style.transform = ""; // 渡された <video> は次の動画でも使うので、拡大と速さを元に戻しておく
+    video.defaultPlaybackRate = 1;
     video.pause();
     video.removeAttribute("src");
     video.load();
