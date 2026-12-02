@@ -6,7 +6,7 @@
 //   - AI のモデル（models/）と MediaPipe の部品（cdn.jsdelivr.net）… 大きくて変わらないので、控えがあればそれを使う
 // 動画はここを通らない（スマホの中のファイルを直接読む）。
 // VERSION は src/build_site.py が書き換える（変わると、スマホが新しい係に入れ替える）。
-const VERSION = "20261202-142938";
+const VERSION = "20261202-155538";
 const CACHE = "sprint-analyzer";
 
 self.addEventListener("install", () => self.skipWaiting());
