@@ -30,6 +30,8 @@
       overscroll-behavior: none;
     }
     .screen { display: none; box-sizing: border-box; min-height: 100%; }
+    /* 最初の3画面の部品は、余白と枠を幅の中に含める（含めないと「動画を選ぶ」が縦向きで画面からはみ出した。2026-12-16） */
+    #pick *, #seed *, #run * { box-sizing: border-box; }
     .screen.show { display: flex; flex-direction: column; }
     .pad { max-width: 640px; width: 100%; margin: 0 auto; padding: 20px 16px; box-sizing: border-box; }
     h1 { font-size: var(--fs-title); margin: 8px 0 20px; }
@@ -41,6 +43,7 @@
     .sub {
       display: inline-block; min-height: 48px; padding: 10px 16px; border: 1.5px solid var(--c-btn-line); border-radius: var(--r-m);
       background: var(--c-btn); color: var(--c-text); font-size: var(--fs-base); cursor: pointer;
+      white-space: nowrap; flex-shrink: 0; /* 「戻る」を2行に折らない */
     }
     label.field { display: block; margin: 20px 0 6px; color: var(--c-muted); font-size: var(--fs-m); }
     select { width: 100%; min-height: 48px; font-size: var(--fs-input); padding: 10px; border-radius: var(--r-m); border: 1.5px solid var(--c-btn-line); background: var(--c-btn); color: var(--c-text); }
