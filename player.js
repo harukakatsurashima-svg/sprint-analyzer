@@ -138,6 +138,7 @@ function build(parent, data) {
   const zoomButton = root.querySelector(".sp-zoom");
   const chip = root.querySelector(".sp-chip");
   const tdRows = touchdownRows(data); // 接地のコマ → その接地の指標（スマホアプリだけ）
+  let sheet = null; // まとめの板（下の「ボタン」で作る。それより前に draw が呼ばれてもよいように、先に用意）
 
   const [vw, vh] = data.size;
   const side = root.querySelector(".sp-side");
@@ -256,6 +257,7 @@ function build(parent, data) {
     const text = video.paused ? chipText(tdRows.get(shownFrame())) : "";
     chip.hidden = !text;
     if (text && chip.textContent !== text) chip.textContent = text;
+    sheet?.setCurrent(shownFrame()); // まとめの「1歩ごと」の札に、今のコマの接地の印
     ctx.clearRect(0, 0, w, h);
     if (!showSkeleton || (replaying && !stillShown)) return; // 始まりへ戻している途中で画像がないときは、骨格を出さない（古いコマと合わないため）
     const i = index.get(shownFrame());
@@ -392,7 +394,7 @@ function build(parent, data) {
   // ---- ボタン ----
   playButton.addEventListener("click", togglePlay);
   // まとめ（summary.js）：1歩の札を押すと、その接地のコマへ
-  const sheet = data.metrics ? makeSummary(root, data, (f) => seekTo(f)) : null;
+  sheet = data.metrics ? makeSummary(root, data, (f) => seekTo(f)) : null;
   // 右の列のほかのボタンと PC のキーボード（controls.js）
   const controls = makeControls({
     root, video, sheet, zoomer,

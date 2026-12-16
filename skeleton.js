@@ -10,9 +10,9 @@ const SIDE_BONES = [
 ];
 const CENTER_BONES = [["l_shoulder", "r_shoulder"], ["l_hip", "r_hip"]];
 const LEG_BONES = new Set(["hip-knee", "knee-ankle", "ankle-heel", "heel-toe", "ankle-toe"]);
-const COLOR = { l: [90, 174, 255], r: [255, 174, 69] }; // #5AAEFF / #FFAE45
-const CENTER = "rgb(243, 249, 210)"; // #F3F9D2
-const FAR_ALPHA = 0.72; // 奥の半身の濃さ
+const COLOR = { l: [63, 160, 255], r: [255, 154, 46] }; // #3FA0FF / #FF9A2E（くすみを直して少し鮮やかに）
+const CENTER = "rgb(246, 248, 238)"; // #F6F8EE
+const FAR_ALPHA = 0.85; // 奥の半身の濃さ
 const rgb = (c) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 const faded = (c) => c.map((v) => Math.round(v * 0.35 + 160 * 0.65));
 
@@ -25,7 +25,7 @@ export function drawSkeleton(ctx, names, P, hidden, near, w) {
     const A = P(a), B = P(b);
     if (!A || !B) return;
     ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.4)"; ctx.lineWidth = width + 2.5; ctx.stroke(); // 背景に負けないよう、下に黒い縁
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.45)"; ctx.lineWidth = width + 2.5; ctx.stroke(); // 背景に負けないよう、下に黒い縁
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
   };
   const dot = (name, color, r) => {
