@@ -38,9 +38,9 @@ export function makeJog({ jog, data, range, current, onGrab, onMove, onRelease }
       ctx.fillRect(Math.max(0, x0), y, Math.min(w, x1) - Math.max(0, x0), hh);
     };
     ctx.shadowBlur = 0;
-    if (full) band(data.first, data.last, h - 2, 2, "rgba(61, 220, 151, 0.45)"); // 全体のときは、分析区間（骨格のあるところ）を緑の細い帯で
-    // 接地している間（2026-11-28 ユーザーと決めた。左＝青、右＝オレンジ。骨格の色と同じ）。data.contacts があるときだけ
-    for (const c of data.contacts || []) band(c.touchdown, c.toeoff, h - 6, 3, c.foot === "l" ? "rgb(0, 140, 255)" : "rgb(255, 140, 0)");
+    if (full) band(data.first, data.last, h - 2, 2, "rgba(146, 180, 167, 0.55)"); // 全体のときは、分析区間（骨格のあるところ）を緑の細い帯で
+    // 接地している間（2026-11-28 ユーザーと決めた。左＝青、右＝オレンジ。骨格の色と同じ＝skeleton.js）。data.contacts があるときだけ
+    for (const c of data.contacts || []) band(c.touchdown, c.toeoff, h - 6, 3, c.foot === "l" ? "rgb(90, 174, 255)" : "rgb(255, 174, 69)");
     const bottom = h - 8;
     ctx.shadowColor = "rgba(0, 0, 0, 0.7)"; // 明るい背景の上でも目盛りが見えるように、うすい影をつける
     ctx.shadowBlur = 2;

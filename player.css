@@ -1,12 +1,65 @@
 /* 見る画面のプレイヤーの見た目 */
 
+/* 見た目の決まり（色・文字の大きさ・角丸）。アプリの画面（src/app/index.html）もここを使う。
+   :root はアプリ・スマホのページ用、.sp-root は PC の画面用（PC の画面はプレイヤーの部分しか読み込まないため） */
+:root,
 .sp-root {
-  --sp-bg: #16181d;
-  --sp-bar: #1f2228;
-  --sp-btn: #2c3038;
-  --sp-on: #3ddc97;
-  background: var(--sp-bg);
-  border-radius: 12px;
+  /* 色（2026-12-16 ユーザーが選んだ「案A 炭」。色みは左右の青・橙と ON の緑だけ。動画の色をじゃましない） */
+  --c-bg: #1c1d1b;          /* 画面の背景（再生ボタンの絵の色にも） */
+  --c-bar: #2f2f2f;         /* 帯・まとめの板 */
+  --c-btn: #2f2f2f;         /* ボタン・選ぶ欄 */
+  --c-card: #3a3b38;        /* まとめのカード（板より一段明るく） */
+  --c-line: #464742;        /* 1歩の札の枠・表の線 */
+  --c-grip: #5a5b55;        /* まとめの板のつまみ */
+  --c-jog-bg-portrait: #161715; /* 縦向きのジョグの帯 */
+  --c-video: #000;          /* 動画の後ろ */
+  --c-white: #f3f9d2;       /* 再生ボタン・動画の上の文字（真っ白より少し温かいクリーム） */
+  --c-text: #f3f9d2;        /* ふつうの文字 */
+  --c-text-sub: #bdc4a7;    /* 表の左の見出し */
+  --c-muted: #bdc4a7;       /* 控えめの文字 */
+  --c-accent: #92b4a7;      /* くすんだ緑：ON・決定・進み具合 */
+  --c-accent-ink: #1c1d1b;  /* 緑のボタンの上の文字 */
+  --c-accent-soft: rgba(146, 180, 167, 0.14); /* ON のボタンの背景 */
+  --c-off: #93827f;         /* 赤みの灰色：骨格 OFF の枠 */
+  --c-off-ink: #b8a7a4;     /* 骨格 OFF の文字（枠の色のままだと暗くて読みにくいので明るく） */
+  --c-off-soft: rgba(147, 130, 127, 0.14);
+  --c-err: #ff7a7a;         /* エラーの文（アプリの画面） */
+  --c-err-video: #ff8a80;   /* エラーの文（動画の上） */
+  --c-now: #f3f9d2;         /* ジョグの今のコマの線 */
+  --c-left: #7dbeff;        /* 左（まとめの文字）。骨格の線の色は skeleton.js */
+  --c-right: #ffb866;       /* 右（まとめの文字） */
+  --c-side-bg: rgba(28, 29, 27, 0.55); /* 横向きの右のボタンの列（動画を少し透かす） */
+  --c-jog-bg: rgba(0, 0, 0, 0.28);     /* 動画に重ねたジョグの帯 */
+  --c-jog-bg-drag: rgba(0, 0, 0, 0.5); /* なぞっている間 */
+  --c-pill-bg: rgba(28, 29, 27, 0.7);  /* 拡大の倍率 */
+  --c-chip-bg: rgba(28, 29, 27, 0.72); /* 接地のコマの数値 */
+  --c-sheet-back: rgba(0, 0, 0, 0.35); /* まとめを開いたときの後ろ */
+  /* 文字の大きさ */
+  --fs-tiny: 7px;    /* 秒数 */
+  --fs-xs: 11px;     /* 小さい見出し */
+  --fs-s: 12px;      /* ボタンの文字・数値のチップ */
+  --fs-m: 13px;      /* 案内文・表 */
+  --fs-base: 14px;   /* ふつう */
+  --fs-l: 15px;      /* 速さ・範囲の値、推定中の文字 */
+  --fs-input: 16px;  /* 選ぶ欄（16px より小さいと iPhone が勝手に拡大する） */
+  --fs-xl: 17px;     /* 大きいボタン */
+  --fs-num: 18px;    /* まとめのカードの数値 */
+  --fs-title: 20px;  /* 題名 */
+  /* 角丸 */
+  --r-hair: 1px;     /* ジョグの今のコマの線 */
+  --r-tiny: 2px;     /* まとめの板のつまみ */
+  --r-bar: 5px;      /* 進み具合の棒 */
+  --r-s: 8px;        /* カード・札・チップ */
+  --r-m: 10px;       /* 小さいボタン・欄・ジョグ */
+  --r-l: 12px;       /* プレイヤーの外枠・右の列のボタン */
+  --r-xl: 14px;      /* 大きいボタン・まとめの板 */
+  --r-pill: 999px;   /* 両端が丸い形 */
+  --r-round: 50%;    /* 丸 */
+}
+
+.sp-root {
+  background: var(--c-bg);
+  border-radius: var(--r-l);
   overflow: hidden;
   position: relative; /* 右のボタンの列を動画の上に重ねる */
   display: flex;
@@ -21,7 +74,7 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  background: #000;
+  background: var(--c-video);
   overflow: hidden;   /* 拡大した動画が枠の外（右のボタン）にはみ出さないように */
   touch-action: none; /* 2本の指でつまんでも、ページ全体が拡大されないように */
 }
@@ -34,7 +87,7 @@
 }
 .sp-error {
   position: absolute; left: 12px; top: 40px; z-index: 9; margin: 0;
-  color: #ff8a80; font-size: 14px; text-shadow: 0 0 3px #000;
+  color: var(--c-err-video); font-size: var(--fs-base); text-shadow: 0 0 3px #000;
 }
 .sp-stage video {
   object-fit: contain;
@@ -64,7 +117,7 @@
   bottom: 0;
   width: 80px;
   box-sizing: border-box;
-  background: rgba(31, 34, 40, 0.55); /* 黒い部分だけ少し透かして、後ろの動画が見えるように（ボタンはそのまま） */
+  background: var(--c-side-bg); /* 黒い部分だけ少し透かして、後ろの動画が見えるように（ボタンはそのまま） */
   z-index: 5;
 }
 .sp-gap {
@@ -81,24 +134,24 @@
   min-height: 48px; /* 親指で押しやすい大きさ（目安 48px 以上）。右の列に6個並ぶので、これ以上は大きくしない */
   padding: 6px 10px;
   border: 1.5px solid transparent;
-  border-radius: 12px;
-  background: var(--sp-btn);
-  color: #9aa0aa;
-  font-size: 12px;
+  border-radius: var(--r-l);
+  background: var(--c-btn);
+  color: var(--c-muted);
+  font-size: var(--fs-s);
   font-weight: 700;
   white-space: nowrap; /* 「骨格 ON」などを2行に折り返さない */
   cursor: pointer;
 }
 .sp-btn.on {
-  border-color: var(--sp-on);
-  background: rgba(61, 220, 151, 0.12);
-  color: var(--sp-on);
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
 }
-/* 骨格 OFF は赤 */
+/* 骨格 OFF は赤みの灰色（目立たせすぎない） */
 .sp-btn.off {
-  border-color: #ff5a5a;
-  background: rgba(255, 90, 90, 0.12);
-  color: #ff5a5a;
+  border-color: var(--c-off);
+  background: var(--c-off-soft);
+  color: var(--c-off-ink);
 }
 .sp-btn:active:not(:disabled) {
   transform: scale(0.94);
@@ -117,8 +170,8 @@
   bottom: 10px;
   height: 46px;
   right: 92px; /* 右のボタンの列（幅80）にかからないように */
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.28);
+  border-radius: var(--r-m);
+  background: var(--c-jog-bg);
   cursor: grab;
   touch-action: none; /* なぞってもページが動かないように */
   overflow: hidden;
@@ -126,7 +179,7 @@
 }
 .sp-jog.dragging {
   cursor: grabbing;
-  background: rgba(0, 0, 0, 0.5); /* なぞっている間は少し濃く */
+  background: var(--c-jog-bg-drag); /* なぞっている間は少し濃く */
 }
 .sp-jog canvas {
   position: absolute;
@@ -141,8 +194,8 @@
   left: 50%;
   width: 2px;
   margin-left: -1px;
-  border-radius: 1px;
-  background: #ff5a3c;
+  border-radius: var(--r-hair);
+  background: var(--c-now);
   box-shadow: 0 0 2px rgba(0, 0, 0, 0.7);
   pointer-events: none;
 }
@@ -153,18 +206,18 @@
   height: 52px;
   min-height: 52px;
   padding: 0;
-  border-radius: 50%;
-  color: #e8eaee;
+  border-radius: var(--r-round);
+  color: var(--c-text);
 }
-/* 再生ボタン：一番よく押すので一番大きく、白く目立たせる */
+/* 再生ボタン：一番よく押すので一番大きく、明るいクリームで目立たせる */
 .sp-play {
   min-width: 64px;
   width: 64px;
   height: 64px;
   padding: 0;
-  border-radius: 50%;
-  background: #fff;
-  color: #16181d;
+  border-radius: var(--r-round);
+  background: var(--c-white);
+  color: var(--c-bg);
 }
 .sp-play svg {
   margin-left: 3px; /* 三角は右にずらすと真ん中に見える */
@@ -176,15 +229,15 @@
 .sp-speed,
 .sp-range {
   min-width: 64px;
-  color: #e8eaee;
-  font-size: 15px;
+  color: var(--c-text);
+  font-size: var(--fs-l);
   line-height: 1.1;
 }
 .sp-speed small,
 .sp-range small {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  color: #9aa0aa;
+  color: var(--c-muted);
 }
 .sp-speed.on small,
 .sp-range.on small {
@@ -195,8 +248,8 @@
   position: absolute;
   top: 3px;
   right: 8px;
-  color: #fff;
-  font-size: 7px;
+  color: var(--c-white);
+  font-size: var(--fs-tiny);
   font-weight: 700;
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
   font-variant-numeric: tabular-nums; /* 数字の幅をそろえて、再生中に文字がぶれないように */
@@ -209,10 +262,10 @@
   left: 10px;
   padding: 4px 12px;
   border: none;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  font-size: 13px;
+  border-radius: var(--r-pill);
+  background: var(--c-pill-bg);
+  color: var(--c-white);
+  font-size: var(--fs-m);
   font-weight: 700;
   cursor: pointer;
 }
@@ -236,7 +289,7 @@
   z-index: 5;
   order: 1; /* 動画 → ジョグ → ボタン（いちばん下が親指に近い） */
   padding: 8px 10px 0;
-  background: var(--sp-bar);
+  background: var(--c-bar);
 }
 .sp-root.portrait .sp-jogrow .sp-jog {
   position: relative;
@@ -244,7 +297,7 @@
   right: auto;
   bottom: auto;
   height: 48px;
-  background: #121418;
+  background: var(--c-jog-bg-portrait);
 }
 .sp-root.portrait .sp-side {
   order: 2;
@@ -252,7 +305,7 @@
   width: auto;
   flex-direction: row;
   padding: 8px 10px 10px;
-  background: var(--sp-bar);
+  background: var(--c-bar);
 }
 .sp-root.portrait .sp-gap {
   min-height: 0;
@@ -291,10 +344,10 @@
   left: 10px;
   z-index: 3;
   padding: 4px 10px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font-size: 12px;
+  border-radius: var(--r-s);
+  background: var(--c-chip-bg);
+  color: var(--c-white);
+  font-size: var(--fs-s);
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -311,7 +364,7 @@
   position: absolute;
   inset: 0;
   z-index: 8;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--c-sheet-back);
   display: none;
 }
 .sp-sheet {
@@ -324,9 +377,9 @@
   overflow-y: auto;
   box-sizing: border-box;
   padding: 6px 16px 16px;
-  border-radius: 14px 14px 0 0;
-  background: var(--sp-bar);
-  color: #e8eaee;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: var(--c-bar);
+  color: var(--c-text);
   transform: translateY(105%);
   transition: transform 0.2s;
   overscroll-behavior: contain;
@@ -341,17 +394,17 @@
   width: 40px;
   height: 4px;
   margin: 4px auto 8px;
-  border-radius: 2px;
-  background: #4a4f58;
+  border-radius: var(--r-tiny);
+  background: var(--c-grip);
 }
 .sp-sheet h3 {
   margin: 12px 0 6px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .sp-meta {
   margin: 0;
-  color: #9aa0aa;
-  font-size: 12px;
+  color: var(--c-muted);
+  font-size: var(--fs-s);
 }
 .sp-cards {
   display: grid;
@@ -360,28 +413,28 @@
 }
 .sp-card {
   padding: 8px;
-  border-radius: 8px;
-  background: var(--sp-btn);
+  border-radius: var(--r-s);
+  background: var(--c-card);
 }
 .sp-card small {
   display: block;
-  color: #9aa0aa;
-  font-size: 11px;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
 }
 .sp-card b {
-  font-size: 18px;
+  font-size: var(--fs-num);
   font-variant-numeric: tabular-nums;
 }
 .sp-lr {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--fs-m);
   font-variant-numeric: tabular-nums;
 }
 .sp-lr td,
 .sp-lr th {
   padding: 5px 0;
-  border-top: 1px solid #2c3038;
+  border-top: 1px solid var(--c-line);
   text-align: right;
 }
 .sp-lr tr:first-child th {
@@ -389,16 +442,16 @@
 }
 .sp-lr td:first-child {
   text-align: left;
-  color: #c4c8cf;
+  color: var(--c-text-sub);
 }
 .sp-l {
-  color: rgb(70, 165, 255);
+  color: var(--c-left);
 }
 .sp-r {
-  color: rgb(255, 160, 40);
+  color: var(--c-right);
 }
 .sp-far {
-  color: #9aa0aa;
+  color: var(--c-muted);
   font-weight: 400;
 }
 .sp-steps {
@@ -411,11 +464,11 @@
   flex: 0 0 auto;
   min-width: 72px;
   padding: 6px 8px;
-  border: 1px solid #3a3e46;
-  border-radius: 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-s);
   background: transparent;
-  color: #e8eaee;
-  font-size: 12px;
+  color: var(--c-text);
+  font-size: var(--fs-s);
   line-height: 1.5;
   text-align: left;
   font-variant-numeric: tabular-nums;

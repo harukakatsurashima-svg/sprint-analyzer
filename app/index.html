@@ -12,7 +12,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#16181d">
+  <meta name="theme-color" content="#1c1d1b">
   <title>Sprint Analyzer</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
@@ -24,56 +24,56 @@
     html, body {
       margin: 0;
       height: 100%;
-      background: #16181d;
-      color: #e8eaee;
+      background: var(--c-bg);
+      color: var(--c-text);
       font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
       overscroll-behavior: none;
     }
     .screen { display: none; box-sizing: border-box; min-height: 100%; }
     .screen.show { display: flex; flex-direction: column; }
     .pad { max-width: 640px; width: 100%; margin: 0 auto; padding: 20px 16px; box-sizing: border-box; }
-    h1 { font-size: 20px; margin: 8px 0 20px; }
+    h1 { font-size: var(--fs-title); margin: 8px 0 20px; }
     .big {
-      display: block; width: 100%; padding: 18px; border: none; border-radius: 14px;
-      background: #3ddc97; color: #10251b; font-size: 17px; font-weight: 700; text-align: center; cursor: pointer;
+      display: block; width: 100%; padding: 18px; border: none; border-radius: var(--r-xl);
+      background: var(--c-accent); color: var(--c-accent-ink); font-size: var(--fs-xl); font-weight: 700; text-align: center; cursor: pointer;
     }
     .big:disabled { opacity: 0.35; }
     .sub {
-      display: inline-block; padding: 10px 14px; border: none; border-radius: 10px;
-      background: #2c3038; color: #e8eaee; font-size: 14px; cursor: pointer;
+      display: inline-block; padding: 10px 14px; border: none; border-radius: var(--r-m);
+      background: var(--c-btn); color: var(--c-text); font-size: var(--fs-base); cursor: pointer;
     }
-    label.field { display: block; margin: 20px 0 6px; color: #9aa0aa; font-size: 13px; }
-    select { width: 100%; font-size: 16px; padding: 10px; border-radius: 10px; border: none; background: #2c3038; color: #e8eaee; }
-    .msg { color: #9aa0aa; font-size: 13px; line-height: 1.6; min-height: 1.6em; }
-    .err { color: #ff7a7a; }
+    label.field { display: block; margin: 20px 0 6px; color: var(--c-muted); font-size: var(--fs-m); }
+    select { width: 100%; font-size: var(--fs-input); padding: 10px; border-radius: var(--r-m); border: none; background: var(--c-btn); color: var(--c-text); }
+    .msg { color: var(--c-muted); font-size: var(--fs-m); line-height: 1.6; min-height: 1.6em; }
+    .err { color: var(--c-err); }
     input[type=file] { display: none; }
 
     /* 選手を指定する画面：動画（タップする所）、その下にコマを選ぶつまみ */
     #seed { height: 100%; }
-    #seedBox { position: relative; flex: 1; min-height: 0; background: #000; touch-action: manipulation; }
+    #seedBox { position: relative; flex: 1; min-height: 0; background: var(--c-video); touch-action: manipulation; }
     #seedBox video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     #mark {
-      position: absolute; width: 26px; height: 26px; margin: -15px 0 0 -15px; border: 2px solid #3ddc97; border-radius: 50%;
+      position: absolute; width: 26px; height: 26px; margin: -15px 0 0 -15px; border: 2px solid var(--c-accent); border-radius: var(--r-round);
       box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); pointer-events: none; display: none;
     }
     #seedHint {
-      position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 14px; font-weight: 700;
+      position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: var(--fs-base); font-weight: 700;
       text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none;
     }
-    #seedBar { padding: 10px 14px 14px; background: #1f2228; display: flex; flex-direction: column; gap: 10px; }
+    #seedBar { padding: 10px 14px 14px; background: var(--c-bar); display: flex; flex-direction: column; gap: 10px; }
     #seedBar .row { display: flex; gap: 10px; align-items: center; }
     #seekRange { flex: 1; }
     #seedBar .big { padding: 14px; }
 
     /* 推定中の画面 */
     #run .pad { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
-    #runVideoBox { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; }
+    #runVideoBox { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--c-video); border-radius: var(--r-m); overflow: hidden; }
     #runVideoBox video { width: 100%; height: 100%; object-fit: contain; }
-    .bar { height: 10px; border-radius: 5px; background: #2c3038; overflow: hidden; }
-    .bar div { height: 100%; width: 0; background: #3ddc97; transition: width 0.2s; }
-    #runText { font-size: 15px; font-weight: 700; }
+    .bar { height: 10px; border-radius: var(--r-bar); background: var(--c-btn); overflow: hidden; }
+    .bar div { height: 100%; width: 0; background: var(--c-accent); transition: width 0.2s; }
+    #runText { font-size: var(--fs-l); font-weight: 700; }
 
-    #play { height: 100%; background: #000; }
+    #play { height: 100%; background: var(--c-video); }
     #play .sp-root { border-radius: 0; }
   </style>
 </head>

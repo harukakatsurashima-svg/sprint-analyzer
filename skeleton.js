@@ -1,5 +1,6 @@
 // プレイヤーの部品：骨格を描く（1コマ分）。player.js から使う
-// 色は研究所の絵（src/view/draw.py）と同じ：左半身＝青、右半身＝オレンジ、中心線＝白。推測で埋めた脚は灰色に近づけて薄く
+// 色（2026-12-16 ユーザーが選んだ「新案1：線だけ」）：左半身＝青、右半身＝橙、中心線と鼻＝クリーム。関節の点は描かない。
+// 奥の半身は少し薄く、推測で埋めた脚は灰色に近づけて細く。研究所の絵（src/view/draw.py）は前の色のまま
 // 奥 → 体の中心線 → 手前 の順に描く（重なると手前が上）
 
 const SIDE_BONES = [
@@ -9,8 +10,9 @@ const SIDE_BONES = [
 ];
 const CENTER_BONES = [["l_shoulder", "r_shoulder"], ["l_hip", "r_hip"]];
 const LEG_BONES = new Set(["hip-knee", "knee-ankle", "ankle-heel", "heel-toe", "ankle-toe"]);
-const LEG_POINTS = new Set(["knee", "ankle", "heel", "toe"]);
-const COLOR = { l: [0, 140, 255], r: [255, 140, 0] };
+const COLOR = { l: [90, 174, 255], r: [255, 174, 69] }; // #5AAEFF / #FFAE45
+const CENTER = "rgb(243, 249, 210)"; // #F3F9D2
+const FAR_ALPHA = 0.72; // 奥の半身の濃さ
 const rgb = (c) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 const faded = (c) => c.map((v) => Math.round(v * 0.35 + 160 * 0.65));
 
@@ -23,7 +25,7 @@ export function drawSkeleton(ctx, names, P, hidden, near, w) {
     const A = P(a), B = P(b);
     if (!A || !B) return;
     ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.45)"; ctx.lineWidth = width + 2.5; ctx.stroke(); // 背景に負けないよう、下に黒い縁
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.4)"; ctx.lineWidth = width + 2.5; ctx.stroke(); // 背景に負けないよう、下に黒い縁
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
   };
   const dot = (name, color, r) => {
@@ -35,23 +37,22 @@ export function drawSkeleton(ctx, names, P, hidden, near, w) {
   };
 
   ctx.lineCap = "round";
+  ctx.lineJoin = "round";
   const far = near === "l" ? "r" : "l";
   for (const side of [far, null, near]) {
     if (side === null) {
-      for (const [a, b] of CENTER_BONES) line(a, b, "white", lw);
+      ctx.globalAlpha = 1;
+      for (const [a, b] of CENTER_BONES) line(a, b, CENTER, lw);
       continue;
     }
+    ctx.globalAlpha = side === far ? FAR_ALPHA : 1;
     const guessed = hidden.includes(side);
     for (const [a, b] of SIDE_BONES) {
       const leg = LEG_BONES.has(`${a}-${b}`);
       if (guessed && leg) line(`${side}_${a}`, `${side}_${b}`, rgb(faded(COLOR[side])), Math.max(1, lw - 1));
       else line(`${side}_${a}`, `${side}_${b}`, rgb(COLOR[side]), lw);
     }
-    for (const name of names) {
-      if (!name.startsWith(`${side}_`)) continue;
-      if (guessed && LEG_POINTS.has(name.slice(2))) continue;
-      dot(name, "rgb(255, 60, 60)", lw * 0.9);
-    }
   }
-  dot("nose", "white", lw * 1.2); // 頭の位置の目安
+  ctx.globalAlpha = 1;
+  dot("nose", CENTER, lw * 0.8); // 頭の位置の目安
 }
