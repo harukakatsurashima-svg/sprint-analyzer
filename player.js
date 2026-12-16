@@ -137,6 +137,7 @@ function build(parent, data) {
   const timeLabel = root.querySelector(".sp-time");
   const zoomButton = root.querySelector(".sp-zoom");
   const chip = root.querySelector(".sp-chip");
+  let chipHtml = ""; // いま札に出している中身（同じなら書き直さない）
   const tdRows = touchdownRows(data); // 接地のコマ → その接地の指標（スマホアプリだけ）
   let sheet = null; // まとめの板（下の「ボタン」で作る。それより前に draw が呼ばれてもよいように、先に用意）
 
@@ -254,9 +255,9 @@ function build(parent, data) {
     const { w, h, s, ox, oy } = fitBox();
     drawStill(w, h, s, ox, oy);
     // 接地のコマで止めているときだけ、その瞬間の 膝・股関節・体幹 を左上に（2026-11-28 ユーザーと決めた）
-    const text = video.paused ? chipText(tdRows.get(shownFrame())) : "";
-    chip.hidden = !text;
-    if (text && chip.textContent !== text) chip.textContent = text;
+    const html = video.paused ? chipText(tdRows.get(shownFrame())) : "";
+    chip.hidden = !html;
+    if (html && chipHtml !== html) { chip.innerHTML = html; chipHtml = html; }
     sheet?.setCurrent(shownFrame()); // まとめの「1歩ごと」の札に、今のコマの接地の印
     ctx.clearRect(0, 0, w, h);
     if (!showSkeleton || (replaying && !stillShown)) return; // 始まりへ戻している途中で画像がないときは、骨格を出さない（古いコマと合わないため）

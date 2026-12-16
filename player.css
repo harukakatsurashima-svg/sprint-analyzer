@@ -4,39 +4,35 @@
    :root はアプリ・スマホのページ用、.sp-root は PC の画面用（PC の画面はプレイヤーの部分しか読み込まないため） */
 :root,
 .sp-root {
-  /* 色（2026-12-16 ユーザーが選んだ「案A 炭」。色みは左右の青・橙と ON の緑だけ。動画の色をじゃましない）
-     同じ日に「くすんで見づらい」→ 地を暗く、文字を白に近く、緑と左右の色を少し鮮やかにした */
-  --c-bg: #141513;          /* 画面の背景（再生ボタンの絵の色にも） */
-  --c-bar: #262725;         /* 帯・まとめの板 */
-  --c-btn: #2c2d2a;         /* ボタン・選ぶ欄 */
-  --c-card: #33342f;        /* まとめのカード（板より一段明るく） */
-  --c-line: #42433e;        /* 1歩の札の枠・表の線 */
-  --c-grip: #5a5b55;        /* まとめの板のつまみ */
-  --c-jog-bg-portrait: #10110f; /* 縦向きのジョグの帯 */
-  --c-video: #000;          /* 動画の後ろ */
-  --c-white: #f6f8ee;       /* 再生ボタン・動画の上の文字（ほぼ白。ほんの少し温かい） */
-  --c-text: #f6f8ee;        /* ふつうの文字 */
-  --c-text-sub: #cbd0c0;    /* 表の真ん中の項目 */
-  --c-muted: #abb09f;       /* 控えめの文字 */
-  --c-accent: #8fd6b8;      /* 緑：ON・決定・進み具合 */
-  --c-accent-ink: #141513;  /* 緑のボタンの上の文字 */
-  --c-accent-soft: rgba(143, 214, 184, 0.14); /* ON のボタンの背景 */
-  --c-off: #93827f;         /* 赤みの灰色：骨格 OFF の枠 */
-  --c-off-ink: #b8a7a4;     /* 骨格 OFF の文字（枠の色のままだと暗くて読みにくいので明るく） */
-  --c-off-soft: rgba(147, 130, 127, 0.14);
-  --c-err: #ff7a7a;         /* エラーの文（アプリの画面） */
-  --c-err-video: #ff8a80;   /* エラーの文（動画の上） */
-  --c-now: #f6f8ee;         /* ジョグの今のコマの線 */
-  --c-left: #6cb8ff;        /* 左（まとめの文字）。骨格の線の色は skeleton.js */
-  --c-right: #ffad4d;       /* 右（まとめの文字） */
-  --c-side-bg: rgba(20, 21, 19, 0.55); /* 横向きの右のボタンの列（動画を少し透かす） */
-  --c-jog-bg: rgba(0, 0, 0, 0.28);     /* 動画に重ねたジョグの帯 */
+  /* 色（2026-12-16 ユーザーが選んだ「A 図版」：教科書の図のような、紙の地と墨の文字。色は左右の青・橙だけ。
+     動画の後ろは黒のまま。ON・決定・再生は墨で塗る（差し色なし）。良い・悪いと受け取れる色は使わない） */
+  --c-bg: #E6E7E3;          /* 紙：アプリの画面の地 */
+  --c-bar: #E6E7E3;         /* 紙：右の列・下の帯・まとめの板 */
+  --c-btn: #F3F3F0;         /* ボタン・選ぶ欄（板より一段明るい紙） */
+  --c-btn-line: #CBCDC8;    /* ボタンの細い枠 */
+  --c-card: #F3F3F0;        /* 1歩の札 */
+  --c-line: #C5C7C2;        /* 区切りの細い線・札の枠 */
+  --c-jog-bg-portrait: #2A2C2F; /* 縦向きのジョグの帯（目盛りは白なので暗いまま） */
+  --c-video: #111214;       /* 動画の後ろ */
+  --c-ink: #17191B;         /* 墨：ふつうの文字、ON・決定・再生の塗り */
+  --c-white: #F3F3F0;       /* 墨で塗った上の文字・動画の上の白い文字 */
+  --c-text: #17191B;        /* ふつうの文字（墨） */
+  --c-text-sub: #3D4045;    /* 表の真ん中の項目 */
+  --c-muted: #565A60;       /* 控えめの文字 */
+  --c-accent: #17191B;      /* 決定・進み具合（墨） */
+  --c-accent-ink: #F3F3F0;  /* 墨のボタンの上の文字 */
+  --c-err: #9B2C1F;         /* エラーの文（アプリの画面） */
+  --c-err-video: #ffb4a8;   /* エラーの文（動画の上） */
+  --c-now: #ffffff;         /* ジョグの今のコマの線 */
+  --c-left: #1660C0;        /* 左（紙の上の文字）。骨格・接地の帯の色は skeleton.js / jog.js（動画の上なので鮮やか） */
+  --c-right: #A14700;       /* 右（紙の上の文字） */
+  --c-chip-bg: rgba(243, 243, 240, 0.93); /* 動画に重ねる札（接地のコマの数値・拡大の倍率）：紙 */
+  --c-chip-ink: #17191B;
+  --c-jog-bg: rgba(0, 0, 0, 0.30);     /* 動画に重ねたジョグの帯 */
   --c-jog-bg-drag: rgba(0, 0, 0, 0.5); /* なぞっている間 */
-  --c-pill-bg: rgba(20, 21, 19, 0.7);  /* 拡大の倍率 */
-  --c-chip-bg: rgba(20, 21, 19, 0.72); /* 接地のコマの数値 */
   --c-sheet-back: rgba(0, 0, 0, 0.35); /* まとめを開いたときの後ろ */
   /* 文字の大きさ */
-  --fs-tiny: 7px;    /* 秒数 */
+  --fs-tiny: 11px;   /* 秒数（7px では読めなかったので 11px に） */
   --fs-xs: 11px;     /* 小さい見出し */
   --fs-s: 12px;      /* ボタンの文字・数値のチップ */
   --fs-m: 13px;      /* 案内文・表 */
@@ -59,7 +55,7 @@
 }
 
 .sp-root {
-  background: var(--c-bg);
+  background: var(--c-video);
   border-radius: var(--r-l);
   overflow: hidden;
   position: relative; /* 右のボタンの列を動画の上に重ねる */
@@ -118,7 +114,7 @@
   bottom: 0;
   width: 80px;
   box-sizing: border-box;
-  background: var(--c-side-bg); /* 黒い部分だけ少し透かして、後ろの動画が見えるように（ボタンはそのまま） */
+  background: var(--c-bar); /* 紙の列（透かさない。動画の上に半透明の帯を重ねない） */
   z-index: 5;
 }
 .sp-gap {
@@ -134,25 +130,23 @@
   min-width: 64px;
   min-height: 48px; /* 親指で押しやすい大きさ（目安 48px 以上）。右の列に6個並ぶので、これ以上は大きくしない */
   padding: 6px 10px;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--c-btn-line);
   border-radius: var(--r-l);
   background: var(--c-btn);
-  color: var(--c-muted);
-  font-size: var(--fs-s);
+  color: var(--c-text);
+  font-size: var(--fs-base);
   font-weight: 700;
   white-space: nowrap; /* 「骨格 ON」などを2行に折り返さない */
   cursor: pointer;
 }
+/* ON は墨で塗る。OFF はふだんのボタンと同じ（赤など「悪い」と受け取れる色は使わない） */
 .sp-btn.on {
-  border-color: var(--c-accent);
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
+  border-color: var(--c-ink);
+  background: var(--c-ink);
+  color: var(--c-white);
 }
-/* 骨格 OFF は赤みの灰色（目立たせすぎない） */
 .sp-btn.off {
-  border-color: var(--c-off);
-  background: var(--c-off-soft);
-  color: var(--c-off-ink);
+  color: var(--c-muted);
 }
 .sp-btn:active:not(:disabled) {
   transform: scale(0.94);
@@ -210,15 +204,16 @@
   border-radius: var(--r-round);
   color: var(--c-text);
 }
-/* 再生ボタン：一番よく押すので一番大きく、明るいクリームで目立たせる */
+/* 再生ボタン：一番よく押すので一番大きく、墨で塗る（紙の列の中で見つけやすく、動画より目立たない） */
 .sp-play {
-  min-width: 64px;
-  width: 64px;
-  height: 64px;
+  min-width: 60px;
+  width: 60px;
+  height: 60px;
   padding: 0;
+  border-color: var(--c-ink);
   border-radius: var(--r-round);
-  background: var(--c-white);
-  color: var(--c-bg);
+  background: var(--c-ink);
+  color: var(--c-white);
 }
 .sp-play svg {
   margin-left: 3px; /* 三角は右にずらすと真ん中に見える */
@@ -226,7 +221,7 @@
 .sp-play.playing svg { /* 一時停止・くり返しの絵は真ん中のまま */
   margin-left: 0;
 }
-/* 速さ・範囲：小さい見出し（速さ / 範囲）の下に今の値。ふだんは控えめ、1× 以外・全体のときは緑で目立たせる */
+/* 速さ・範囲：小さい見出し（速さ / 範囲）の下に今の値。1× 以外・全体のときは墨で塗る */
 .sp-speed,
 .sp-range {
   min-width: 64px;
@@ -264,8 +259,8 @@
   padding: 4px 12px;
   border: none;
   border-radius: var(--r-pill);
-  background: var(--c-pill-bg);
-  color: var(--c-white);
+  background: var(--c-chip-bg);
+  color: var(--c-chip-ink);
   font-size: var(--fs-m);
   font-weight: 700;
   cursor: pointer;
@@ -325,6 +320,7 @@
   width: 56px;
   min-width: 56px;
   height: 56px;
+  min-height: 56px;
 }
 
 /* ---- 接地のコマの数値・まとめ（summary.js。スマホアプリだけ。2026-11-28 ユーザーと決めた案C） ---- */
@@ -339,23 +335,37 @@
   display: none;
 }
 /* 接地のコマで止めたとき左上に出す数値（拡大の倍率が出ているときは、その下） */
+/* 紙の札に墨の文字。大事な数値は 14px 以上（項目名は小さく、数値は大きく） */
 .sp-chip {
   position: absolute;
   top: 10px;
   left: 10px;
   z-index: 3;
-  padding: 4px 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 12px;
   border-radius: var(--r-s);
   background: var(--c-chip-bg);
-  color: var(--c-white);
-  font-size: var(--fs-s);
-  font-weight: 700;
+  color: var(--c-chip-ink);
+  font-size: var(--fs-base);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+.sp-chip .sp-who {
+  font-weight: 700;
+}
+.sp-chip small {
+  margin-right: 3px;
+  color: var(--c-muted);
+  font-size: var(--fs-s);
+}
+.sp-chip b {
+  font-size: var(--fs-input);
+}
 .sp-zoom:not([hidden]) ~ .sp-chip {
-  top: 44px;
+  top: 42px;
 }
 .sp-chip[hidden] {
   display: none;
@@ -386,6 +396,8 @@
   transform: translateY(105%);
   transition: transform 0.2s;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line) transparent; /* 板の色に合わせたスクロールの棒 */
 }
 .sp-root.sp-sheet-open .sp-sheet {
   transform: none;
@@ -434,31 +446,39 @@
   color: var(--c-text);
   cursor: pointer;
 }
+/* 走り全体の4つの数値：箱にせず、細い線で区切って1列に並べる */
 .sp-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
   margin: 12px 0 10px;
+  border-top: 1px solid var(--c-line);
+  border-bottom: 1px solid var(--c-line);
 }
 .sp-card {
-  padding: 8px 10px;
-  border-radius: var(--r-m);
-  background: var(--c-card);
+  padding: 7px 8px 8px;
+  border-left: 1px solid var(--c-line);
+}
+.sp-card:first-child {
+  padding-left: 0;
+  border-left: none;
 }
 .sp-card small {
   display: block;
   color: var(--c-muted);
   font-size: var(--fs-s);
+  white-space: nowrap;
 }
 .sp-card b {
   font-size: var(--fs-num);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .sp-card u {
-  margin-left: 3px;
+  margin-left: 2px;
   text-decoration: none;
   color: var(--c-muted);
   font-size: var(--fs-s);
+  white-space: nowrap;
 }
 .sp-lr {
   width: 100%;

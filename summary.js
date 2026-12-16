@@ -16,10 +16,11 @@ const num = (v, d) => (ok(v) ? v.toFixed(d) : "–");
 export function touchdownRows(data) {
   return new Map((data.metrics?.table || []).map((r) => [r.touchdown_frame, r]));
 }
-// 接地のコマに重ねる文字（なければ ""）
+// 接地のコマに重ねる札の中身（HTML。なければ ""）。項目名は小さく、数値は大きく
 export function chipText(row) {
   if (!row) return "";
-  return `${SIDE[row.foot]} 接地　膝 ${deg(row.knee_angle)}　股 ${deg(row.hip_angle, true)}　体幹 ${deg(row.trunk_lean, true)}`;
+  const item = (label, value) => `<span><small>${label}</small><b>${value}</b></span>`;
+  return `<span class="sp-who">${SIDE[row.foot]} 接地</span>${item("膝", deg(row.knee_angle))}${item("股", deg(row.hip_angle, true))}${item("体幹", deg(row.trunk_lean, true))}`;
 }
 
 // まとめの板を作る。onJump(コマ) … 1歩の札を押したとき。返り値：{ toggle, close, isOpen }

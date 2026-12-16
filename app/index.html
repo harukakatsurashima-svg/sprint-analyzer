@@ -12,13 +12,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#141513">
+  <meta name="theme-color" content="#E6E7E3">
   <title>Sprint Analyzer</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="../player.css">
   <style>
     html, body {
@@ -39,11 +39,11 @@
     }
     .big:disabled { opacity: 0.35; }
     .sub {
-      display: inline-block; padding: 10px 14px; border: none; border-radius: var(--r-m);
+      display: inline-block; min-height: 48px; padding: 10px 16px; border: 1.5px solid var(--c-btn-line); border-radius: var(--r-m);
       background: var(--c-btn); color: var(--c-text); font-size: var(--fs-base); cursor: pointer;
     }
     label.field { display: block; margin: 20px 0 6px; color: var(--c-muted); font-size: var(--fs-m); }
-    select { width: 100%; font-size: var(--fs-input); padding: 10px; border-radius: var(--r-m); border: none; background: var(--c-btn); color: var(--c-text); }
+    select { width: 100%; min-height: 48px; font-size: var(--fs-input); padding: 10px; border-radius: var(--r-m); border: 1.5px solid var(--c-btn-line); background: var(--c-btn); color: var(--c-text); }
     .msg { color: var(--c-muted); font-size: var(--fs-m); line-height: 1.6; min-height: 1.6em; }
     .err { color: var(--c-err); }
     input[type=file] { display: none; }
@@ -53,12 +53,12 @@
     #seedBox { position: relative; flex: 1; min-height: 0; background: var(--c-video); touch-action: manipulation; }
     #seedBox video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     #mark {
-      position: absolute; width: 26px; height: 26px; margin: -15px 0 0 -15px; border: 2px solid var(--c-accent); border-radius: var(--r-round);
+      position: absolute; width: 26px; height: 26px; margin: -15px 0 0 -15px; border: 2px solid var(--c-white); border-radius: var(--r-round);
       box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); pointer-events: none; display: none;
     }
     #seedHint {
       position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: var(--fs-base); font-weight: 700;
-      text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none;
+      color: var(--c-white); text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none;
     }
     #seedBar { padding: 10px 14px 14px; background: var(--c-bar); display: flex; flex-direction: column; gap: 10px; }
     #seedBar .row { display: flex; gap: 10px; align-items: center; }
